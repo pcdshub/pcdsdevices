@@ -1218,6 +1218,8 @@ pcdsdevices.stopper
 
     pcdsdevices.stopper.PPSStopper
     pcdsdevices.stopper.PPSStopper2PV
+    pcdsdevices.stopper.ST1K0Mal
+    pcdsdevices.stopper.ST1K0StatesMal
     pcdsdevices.stopper.Stopper
 
 pcdsdevices.sxr_test_absorber
@@ -1355,6 +1357,8 @@ pcdsdevices.wfs
     :toctree: generated
 
     pcdsdevices.wfs.WaveFrontSensorStates
+    pcdsdevices.wfs.WaveFrontSensorStatesMal
     pcdsdevices.wfs.WaveFrontSensorTarget
     pcdsdevices.wfs.WaveFrontSensorTargetCool
     pcdsdevices.wfs.WaveFrontSensorTargetFDQ
+    pcdsdevices.wfs.WaveFrontSensorTargetMal
