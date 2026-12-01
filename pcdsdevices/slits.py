@@ -38,6 +38,7 @@ from .pmps import TwinCATStatePMPS
 from .sensors import RTD, TwinCATTempSensor
 from .signal import PytmcSignal
 from .sim import FastMotor
+from .twincat_motor import TwinCATMREAxis
 from .utils import get_status_float, get_status_value, schedule_task
 from .variety import set_metadata
 
@@ -565,6 +566,23 @@ class BeckhoffSlits(SlitsBase):
         return super().calc_lightpath_state(xwidth=xwidth_readback, ywidth=ywidth_readback)
 
 
+class TwinCATMRESlits(BeckhoffSlits):
+    """
+    LCLS-II slits on the new motion library.
+
+    Same device as `BeckhoffSlits` for a PLC running
+    ``lcls-twincat-motion-abstraction``: each blade is a `TwinCATMREAxis`,
+    whose PLC PVs sit directly under ``:MMS:<blade>`` instead of
+    ``:MMS:<blade>:PLC``. Use `BeckhoffSlits` for PLCs still on the older
+    motion library.
+    """
+
+    top = Cpt(TwinCATMREAxis, ":MMS:TOP", kind="normal")
+    bottom = Cpt(TwinCATMREAxis, ":MMS:BOTTOM", kind="normal")
+    north = Cpt(TwinCATMREAxis, ":MMS:NORTH", kind="normal")
+    south = Cpt(TwinCATMREAxis, ":MMS:SOUTH", kind="normal")
+
+
 class MetaDataDict(dict):
     """
     Dictionary subclass that supports attribute-style access.
@@ -702,6 +720,22 @@ class PowerSlits(BeckhoffSlits):
 
     rtds = DDCpt(_rtd_fields(RTD, "rtd", range(1, 9)))
     flow_switch = Cpt(J120K, "", kind="normal", doc="Device that indicates nominal PCW Flow Rate.")
+
+
+class TwinCATMREPowerSlits(PowerSlits):
+    """
+    Power slits on the new motion library.
+
+    Same device as `PowerSlits` (RTDs and flow switch) for a PLC running
+    ``lcls-twincat-motion-abstraction``: each blade is a `TwinCATMREAxis`,
+    as in `TwinCATMRESlits`. Use `PowerSlits` for PLCs still on the older
+    motion library.
+    """
+
+    top = Cpt(TwinCATMREAxis, ":MMS:TOP", kind="normal")
+    bottom = Cpt(TwinCATMREAxis, ":MMS:BOTTOM", kind="normal")
+    north = Cpt(TwinCATMREAxis, ":MMS:NORTH", kind="normal")
+    south = Cpt(TwinCATMREAxis, ":MMS:SOUTH", kind="normal")
 
 
 class ExitSlitTarget(TwinCATStatePMPS):

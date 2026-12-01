@@ -1134,6 +1134,8 @@ pcdsdevices.slits
     pcdsdevices.slits.SlitPositioner
     pcdsdevices.slits.Slits
     pcdsdevices.slits.SlitsBase
+    pcdsdevices.slits.TwinCATMREPowerSlits
+    pcdsdevices.slits.TwinCATMRESlits
 
 pcdsdevices.smarpod
 -------------------
