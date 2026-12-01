@@ -30,6 +30,8 @@ from .pmps import TwinCATStatePMPS
 from .pv_positioner import PVPositionerNoInterrupt
 from .sensors import TwinCATTempSensor
 from .signal import InternalSignal, MultiDerivedSignal, MultiDerivedSignalRO, PytmcSignal
+from .state import TwinCATMalStatePositioner
+from .twincat_motor import TwinCATMREAxis
 from .type_hints import OphydDataType, SignalToValue
 from .utils import get_status_float, get_status_value
 from .valve import VCN, VVC
@@ -1409,6 +1411,62 @@ class AT2K2(AttenuatorSXR_Ladder):
     calculator_prefix : str
         The prefix for the calculator PVs.
     """
+
+
+class SXRLadderAttenuatorStatesMal(TwinCATMalStatePositioner, TwinCATInOutPositioner):
+    """
+    The states class for the SXR Ladder-style attenuators on the new motion library.
+
+    The ``lcls-twincat-motion-abstraction`` counterpart of
+    `SXRLadderAttenuatorStates`: 9 states (OUT and 8 targets), no motion
+    parameters per state, and the PLC state table names its one motor ``Y``
+    with a 3-digit state index (``:STATE:Y:001``).
+    """
+
+    config = UpCpt(state_count=9, motor_tokens=("Y",), index_digits=3)
+
+
+class SXRLadderAttenuatorBladeMal(SXRLadderAttenuatorBlade):
+    """
+    One ladder solid attenuator blade on the new motion library.
+
+    Same as `SXRLadderAttenuatorBlade`, with the new-format states, the motor as
+    a `TwinCATMREAxis` and the blade's two RTDs.
+    """
+
+    state = Cpt(SXRLadderAttenuatorStatesMal, ":STATE")
+    motor = Cpt(TwinCATMREAxis, "")
+    rtd1 = Cpt(TwinCATTempSensor, ":RTD:1", kind="normal", doc="First RTD on the blade.")
+    rtd2 = Cpt(TwinCATTempSensor, ":RTD:2", kind="normal", doc="Second RTD on the blade.")
+
+
+class AttenuatorSXR_LadderMal(AttenuatorSXR_Ladder):
+    """
+    Ladder-style solid attenuator from the L2SI project on the new motion library.
+
+    Same device as `AttenuatorSXR_Ladder` (4 blades of up to 8 filters, the
+    calculator and the flow meter) for a PLC running
+    ``lcls-twincat-motion-abstraction``. Each blade uses
+    `SXRLadderAttenuatorBladeMal`. Use `AttenuatorSXR_Ladder` for PLCs still on
+    the older motion library.
+    """
+
+    blade_01 = Cpt(SXRLadderAttenuatorBladeMal, ":MMS:01")
+    blade_02 = Cpt(SXRLadderAttenuatorBladeMal, ":MMS:02")
+    blade_03 = Cpt(SXRLadderAttenuatorBladeMal, ":MMS:03")
+    blade_04 = Cpt(SXRLadderAttenuatorBladeMal, ":MMS:04")
+
+
+class AT1K4Mal(AttenuatorSXR_LadderMal):
+    """
+    AT1K4 solid attenuator on the new motion library.
+
+    Same device as `AT1K4` (4 blades of up to 8 filters, the calculator, no
+    flow meter) for a PLC running the ``lcls-twincat-motion-abstraction`` SATT
+    stage. Use `AT1K4` for PLCs still on the older motion library.
+    """
+
+    flow_meter = None
 
 
 class AT3K2(AttenuatorSXR_LadderTwoBladeLBD):

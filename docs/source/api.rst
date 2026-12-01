@@ -87,6 +87,7 @@ pcdsdevices.attenuator
 
     pcdsdevices.attenuator.AT1K2
     pcdsdevices.attenuator.AT1K4
+    pcdsdevices.attenuator.AT1K4Mal
     pcdsdevices.attenuator.AT2K2
     pcdsdevices.attenuator.AT2L0
     pcdsdevices.attenuator.AT3K2
@@ -101,6 +102,7 @@ pcdsdevices.attenuator
     pcdsdevices.attenuator.AttenuatorCalculatorSXR_TwoBlade
     pcdsdevices.attenuator.AttenuatorCalculator_AT2L0
     pcdsdevices.attenuator.AttenuatorSXR_Ladder
+    pcdsdevices.attenuator.AttenuatorSXR_LadderMal
     pcdsdevices.attenuator.AttenuatorSXR_LadderTwoBladeLBD
     pcdsdevices.attenuator.FEESolidAttenuatorBlade
     pcdsdevices.attenuator.FEESolidAttenuatorStates
@@ -112,7 +114,9 @@ pcdsdevices.attenuator
     pcdsdevices.attenuator.GattApertureY
     pcdsdevices.attenuator.SXRGasAtt
     pcdsdevices.attenuator.SXRLadderAttenuatorBlade
+    pcdsdevices.attenuator.SXRLadderAttenuatorBladeMal
     pcdsdevices.attenuator.SXRLadderAttenuatorStates
+    pcdsdevices.attenuator.SXRLadderAttenuatorStatesMal
     pcdsdevices.attenuator.get_blade_enum
     pcdsdevices.attenuator.render_ascii_att
 
