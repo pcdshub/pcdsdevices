@@ -47,7 +47,7 @@ from .pim import PIM, PPM, XPIM, PIMWithBoth, PIMWithFocus, PIMWithLED
 from .pseudopos import DelayBase, DelayMotor
 from .pulsepicker import PulsePicker
 from .pump import IonPump
-from .ref import ReflaserL2SI
+from .ref import ReflaserL2SI, ReflaserL2SIMal
 from .sample_delivery import HPLC, PCM, CoolerShaker, FlowIntegrator, GasManifold, Selector
 from .sensors import RTD, TwinCATThermocouple
 from .sequencer import EventSequencer

@@ -1007,6 +1007,8 @@ pcdsdevices.ref
 
     pcdsdevices.ref.ReflaserL2SI
     pcdsdevices.ref.ReflaserL2SIMirror
+    pcdsdevices.ref.ReflaserL2SIMal
+    pcdsdevices.ref.ReflaserL2SIMirrorMal
 
 pcdsdevices.rs_powersupply
 --------------------------
