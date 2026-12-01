@@ -25,10 +25,11 @@ from .epics_motor import IMS, BeckhoffAxisNoOffset
 from .inout import InOutRecordPositioner
 from .interface import BaseInterface, LightpathInOutCptMixin
 from .keithley import IM3L0_K2700
-from .pmps import TwinCATStatePMPS
+from .pmps import TwinCATMalStatePMPS, TwinCATStatePMPS
 from .sensors import TwinCATThermocouple
 from .signal import PytmcSignal, UnitConversionDerivedSignal
 from .state import StatePositioner
+from .twincat_motor import TwinCATMREAxis
 from .utils import get_status_float, get_status_value, reorder_components
 from .variety import set_metadata
 
@@ -604,6 +605,66 @@ class IM2K0(LCLS2ImagerBase):
     led = Cpt(XPIMLED, ":CIL", kind="config", doc="LED for viewing the reticle.")
     flow_switch = Cpt(J120K, "", kind="normal", doc="Device that indicates nominal PCW Flow Rate.")
     # Nothing else! No power meter, no zoom/focus, no filter wheel...
+
+
+class LCLS2TargetMal(TwinCATMalStatePMPS):
+    """
+    Controls the PPM and XTES Imager states on the new motion library.
+
+    The ``lcls-twincat-motion-abstraction`` counterpart of `LCLS2Target`: 4
+    states (OUT and 3 targets), no motion parameters per state, and the PLC
+    state table names its one motor ``Y`` with a 3-digit state index
+    (``:MMS:STATE:Y:001``).
+    """
+
+    config = UpCpt(state_count=4, motor_tokens=("Y",), index_digits=3)
+
+
+class PPMMal(PPM):
+    """
+    L2SI Power and Profile Monitor on the new motion library.
+
+    Same device as `PPM` for a PLC running ``lcls-twincat-motion-abstraction``:
+    the target states use the new format and the stack motor is a
+    `TwinCATMREAxis`. Use `PPM` for PLCs still on the older motion library.
+    """
+
+    target = Cpt(
+        LCLS2TargetMal, ":MMS:STATE", kind="hinted", doc="Control of the diagnostic stack via saved positions."
+    )
+    y_motor = Cpt(TwinCATMREAxis, ":MMS", kind="normal", doc="Direct control of the diagnostic stack motor.")
+
+
+class XPIMMal(XPIM):
+    """
+    XTES Imager on the new motion library.
+
+    Same device as `XPIM` for a PLC running ``lcls-twincat-motion-abstraction``:
+    the target states use the new format and the stack, zoom and focus motors
+    are `TwinCATMREAxis`. Use `XPIM` for PLCs still on the older motion library.
+    """
+
+    target = Cpt(
+        LCLS2TargetMal, ":MMS:STATE", kind="hinted", doc="Control of the diagnostic stack via saved positions."
+    )
+    y_motor = Cpt(TwinCATMREAxis, ":MMS", kind="normal", doc="Direct control of the diagnostic stack motor.")
+    zoom_motor = Cpt(TwinCATMREAxis, ":CLZ", kind="normal", doc="Motorized zoom.")
+    focus_motor = Cpt(TwinCATMREAxis, ":CLF", kind="normal", doc="Motorized focus.")
+
+
+class IM2K0Mal(IM2K0):
+    """
+    IM2K0 imager on the new motion library.
+
+    Same device as `IM2K0` for a PLC running ``lcls-twincat-motion-abstraction``:
+    the target states use the new format and the stack motor is a
+    `TwinCATMREAxis`. Use `IM2K0` for PLCs still on the older motion library.
+    """
+
+    target = Cpt(
+        LCLS2TargetMal, ":MMS:STATE", kind="hinted", doc="Control of the diagnostic stack via saved positions."
+    )
+    y_motor = Cpt(TwinCATMREAxis, ":MMS", kind="normal", doc="Direct control of the diagnostic stack motor.")
 
 
 @reorder_components(end_with=["k2700", "power_meter", "yag_thermocouple", "led"])

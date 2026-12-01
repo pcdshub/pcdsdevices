@@ -878,9 +878,11 @@ pcdsdevices.pim
     :toctree: generated
 
     pcdsdevices.pim.IM2K0
+    pcdsdevices.pim.IM2K0Mal
     pcdsdevices.pim.IM3L0
     pcdsdevices.pim.LCLS2ImagerBase
     pcdsdevices.pim.LCLS2Target
+    pcdsdevices.pim.LCLS2TargetMal
     pcdsdevices.pim.PIM
     pcdsdevices.pim.PIMWithBoth
     pcdsdevices.pim.PIMWithFocus
@@ -889,10 +891,12 @@ pcdsdevices.pim
     pcdsdevices.pim.PPM
     pcdsdevices.pim.PPMCOOL
     pcdsdevices.pim.PPMCoolSwitch
+    pcdsdevices.pim.PPMMal
     pcdsdevices.pim.PPMPowerMeter
     pcdsdevices.pim.XPIM
     pcdsdevices.pim.XPIMFilterWheel
     pcdsdevices.pim.XPIMLED
+    pcdsdevices.pim.XPIMMal
 
 pcdsdevices.pmps
 ----------------

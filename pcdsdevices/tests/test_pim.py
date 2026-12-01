@@ -4,7 +4,7 @@ from unittest.mock import Mock
 import pytest
 from ophyd.sim import make_fake_device
 
-from ..pim import PIM, PPM, XPIM, PIMWithBoth, PIMWithFocus, PIMWithLED
+from ..pim import IM2K0, PIM, PPM, XPIM, IM2K0Mal, PIMWithBoth, PIMWithFocus, PIMWithLED, PPMMal, XPIMMal
 
 logger = logging.getLogger(__name__)
 
@@ -106,3 +106,26 @@ def test_ppm_disconnected():
 @pytest.mark.timeout(5)
 def test_xpim_disconnected():
     XPIM("IM7S7:PPM", name="im7s7")
+
+
+@pytest.mark.parametrize("cls", [PPMMal, XPIMMal, IM2K0Mal])
+def test_imager_mal_pvs(cls):
+    imager = cls("IM1K0:XTES", name="imager")
+    assert imager.target.config.state01.state_name.pvname == "IM1K0:XTES:MMS:STATE:Y:001:NAME_RBV"
+    assert imager.target.config.state04.state_name.pvname == "IM1K0:XTES:MMS:STATE:Y:004:NAME_RBV"
+    assert imager.target.arb_enable.pvname == "IM1K0:XTES:MMS:STATE:PMPS:ARB:ENABLE_RBV"
+    assert imager.y_motor.plc.err_code.pvname == "IM1K0:XTES:MMS:nErrorId_RBV"
+    make_fake_device(cls)("IM1K0:XTES", name="fake_imager")
+
+
+def test_xpim_mal_lens_motors():
+    xpim = XPIMMal("IM1K0:XTES", name="xpim")
+    assert xpim.zoom_motor.plc.err_code.pvname == "IM1K0:XTES:CLZ:nErrorId_RBV"
+    assert xpim.focus_motor.plc.err_code.pvname == "IM1K0:XTES:CLF:nErrorId_RBV"
+
+
+@pytest.mark.parametrize("cls", [PPM, XPIM, IM2K0])
+def test_imager_old_library_pvs_unchanged(cls):
+    imager = cls("IM1K0:XTES", name="imager")
+    assert imager.target.config.state01.state_name.pvname == "IM1K0:XTES:MMS:STATE:01:NAME_RBV"
+    assert imager.y_motor.plc.err_code.pvname == "IM1K0:XTES:MMS:PLC:nErrorId_RBV"
