@@ -613,11 +613,60 @@ class TwinCATMalStateConfigDynamic(TwinCATStateConfigDynamic):
 
     Identical to `TwinCATStateConfigDynamic` except that each state uses
     `TwinCATMalStateConfigOne`, which omits the ``:VELO`` field.
+
+    The ``lcls-twincat-motion-abstraction`` state table is a two-dimensional
+    array (motors by states), and pytmc names each slot
+    ``:<motor token>:<state index>``. The motor token is the matching
+    ``expand-names`` entry of the PLC pragma (``Y`` for a reference laser
+    mirror) and the state index is zero-padded to one more digit than the
+    declared state bound needs (3 for the default 15 states). The IOC publishes
+    both as ``:MOTOR_TOKENS_RBV`` and ``:STATE_INDEX_DIGITS_RBV``.
+
+    Pass ``motor_tokens`` (one per motor, in PV order) and ``index_digits`` to
+    use that layout. Without ``motor_tokens`` the slots keep the
+    `TwinCATStateConfigDynamic` names (``:01``, or ``:M1:01`` for more than
+    one motor).
     """
 
-    _state_config_registry: ClassVar[dict[tuple[int, int], TwinCATMalStateConfigDynamic]] = {}
+    _state_config_registry: ClassVar[dict[tuple, TwinCATMalStateConfigDynamic]] = {}
     _config_cls: ClassVar[type] = TwinCATMalStateConfigOne
     _class_prefix: ClassVar[str] = "MalStateConfig"
+
+    def __new__(
+        cls,
+        prefix: str,
+        *,
+        state_count: int,
+        motor_count: int,
+        motor_tokens: tuple[str, ...] | None = None,
+        index_digits: int = 3,
+        **kwargs,
+    ):
+        if motor_tokens is None:
+            return super().__new__(cls, prefix, state_count=state_count, motor_count=motor_count, **kwargs)
+        motor_tokens = tuple(motor_tokens)
+        if len(motor_tokens) != motor_count:
+            raise ValueError(f"Expected {motor_count} motor tokens, got {len(motor_tokens)}: {motor_tokens}")
+        key = (state_count, motor_count, motor_tokens, index_digits)
+        try:
+            new_cls = cls._state_config_registry[key]
+        except KeyError:
+            # Attribute names match the default layout so the state enum_attrs still resolve.
+            attrs = {}
+            for mnum, token in enumerate(motor_tokens, start=1):
+                for snum in range(1, state_count + 1):
+                    attr = get_dynamic_state_attr(state_index=snum, motor_index=0 if motor_count == 1 else mnum)
+                    attrs[attr] = Cpt(cls._config_cls, f":{token}:{snum:0{index_digits}}", kind="config")
+            cls_name = f"{cls._class_prefix}m{motor_count}s{state_count}_{'_'.join(motor_tokens)}_d{index_digits}"
+            new_cls = type(cls_name, (cls,), attrs)
+            cls._state_config_registry[key] = new_cls
+        return super(TwinCATStateConfigDynamic, cls).__new__(new_cls)
+
+    def __init__(self, *args, state_count, motor_count, motor_tokens=None, index_digits=3, **kwargs):
+        # These are unused, but can't be allowed to pass into **kwargs
+        self.motor_tokens = motor_tokens
+        self.index_digits = index_digits
+        super().__init__(*args, state_count=state_count, motor_count=motor_count, **kwargs)
 
 
 class FakeTwinCATMalStateConfigDynamic(TwinCATMalStateConfigDynamic):

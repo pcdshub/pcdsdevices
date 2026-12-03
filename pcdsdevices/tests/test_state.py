@@ -16,6 +16,7 @@ from ..state import (
     StatePositioner,
     StateRecordPositioner,
     StateStatus,
+    TwinCATMalStatePositioner,
     TwinCATStatePositioner,
     state_config_dotted_names,
 )
@@ -378,3 +379,46 @@ def test_twincat_state_config_dynamic():
         fake_states_2d.config.m1_state03
 
     all_states.destroy()
+
+
+def test_twincat_mal_state_config_motor_tokens():
+    logger.debug("test_twincat_mal_state_config_motor_tokens")
+
+    class MalStates1D(TwinCATMalStatePositioner):
+        config = UpCpt(state_count=2, motor_tokens=("Y",), index_digits=3)
+
+    class MalStates2D(TwinCATMalStatePositioner):
+        config = UpCpt(state_count=2, motor_count=2, motor_tokens=("X", "Y"), index_digits=3)
+
+    for cls in (MalStates1D, make_fake_device(MalStates1D)):
+        states = cls("TST:MMS:STATE", name="states")
+        assert states.config.state01.prefix == "TST:MMS:STATE:Y:001"
+        assert states.config.state02.prefix == "TST:MMS:STATE:Y:002"
+        with pytest.raises(AttributeError):
+            states.config.state03
+
+    states = MalStates1D("TST:MMS:STATE", name="states")
+    assert states.config.state02.setpoint.pvname == "TST:MMS:STATE:Y:002:SETPOINT_RBV"
+    assert states.config.state02.move_ok.pvname == "TST:MMS:STATE:Y:002:MOVE_OK_RBV"
+    # The state enum takes its names from the token layout.
+    assert [sig.pvname for sig in states.state._enum_signals if sig is not None] == [
+        "TST:MMS:STATE:Y:001:NAME_RBV",
+        "TST:MMS:STATE:Y:002:NAME_RBV",
+    ]
+
+    states_2d = MalStates2D("TST:MMS:STATE", name="states_2d")
+    assert states_2d.config.m1_state01.state_name.pvname == "TST:MMS:STATE:X:001:NAME_RBV"
+    assert states_2d.config.m2_state02.state_name.pvname == "TST:MMS:STATE:Y:002:NAME_RBV"
+
+    # Without motor tokens the default layout is unchanged.
+    class MalStatesDefault(TwinCATMalStatePositioner):
+        config = UpCpt(state_count=2)
+
+    default = MalStatesDefault("TST:MMS:STATE", name="default")
+    assert default.config.state01.state_name.pvname == "TST:MMS:STATE:01:NAME_RBV"
+
+    class MalStatesBadTokens(TwinCATMalStatePositioner):
+        config = UpCpt(state_count=2, motor_count=2, motor_tokens=("Y",))
+
+    with pytest.raises(ValueError):
+        MalStatesBadTokens("TST:MMS:STATE", name="bad")
