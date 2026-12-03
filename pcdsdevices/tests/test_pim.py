@@ -4,7 +4,20 @@ from unittest.mock import Mock
 import pytest
 from ophyd.sim import make_fake_device
 
-from ..pim import IM2K0, PIM, PPM, XPIM, IM2K0Mal, PIMWithBoth, PIMWithFocus, PIMWithLED, PPMMal, XPIMMal
+from ..pim import (
+    IM2K0,
+    PIM,
+    PPM,
+    XPIM,
+    IM2K0Mal,
+    PIMWithBoth,
+    PIMWithFocus,
+    PIMWithLED,
+    PPMCalibMal,
+    PPMMal,
+    PPMPowerMeterCalib,
+    XPIMMal,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -108,7 +121,7 @@ def test_xpim_disconnected():
     XPIM("IM7S7:PPM", name="im7s7")
 
 
-@pytest.mark.parametrize("cls", [PPMMal, XPIMMal, IM2K0Mal])
+@pytest.mark.parametrize("cls", [PPMMal, PPMCalibMal, XPIMMal, IM2K0Mal])
 def test_imager_mal_pvs(cls):
     imager = cls("IM1K0:XTES", name="imager")
     assert imager.target.config.state01.state_name.pvname == "IM1K0:XTES:MMS:STATE:Y:001:NAME_RBV"
@@ -129,3 +142,18 @@ def test_imager_old_library_pvs_unchanged(cls):
     imager = cls("IM1K0:XTES", name="imager")
     assert imager.target.config.state01.state_name.pvname == "IM1K0:XTES:MMS:STATE:01:NAME_RBV"
     assert imager.y_motor.plc.err_code.pvname == "IM1K0:XTES:MMS:PLC:nErrorId_RBV"
+
+
+def test_ppm_calib_mal_power_meter():
+    ppm = PPMCalibMal("IM1K3:PPM", name="im1k3")
+    meter = ppm.power_meter
+    assert isinstance(meter, PPMPowerMeterCalib)
+    assert meter.calibrated_mj.pvname == "IM1K3:PPM:SPM:MJ_RBV"
+    assert meter.calibrated_base.pvname == "IM1K3:PPM:SPM:CALIB_RBV"
+    assert meter.calib_offset.setpoint_pvname == "IM1K3:PPM:SPM:CALIB:OFFSET"
+    assert meter.calib_mj_ratio.pvname == "IM1K3:PPM:SPM:CALIB:MJ_RATIO_RBV"
+    assert meter.thermocouple.temperature.pvname == "IM1K3:PPM:SPM:STC:TEMP_RBV"
+    assert not hasattr(meter, "wattage")
+    fake = make_fake_device(PPMCalibMal)("IM1K3:PPM", name="fake_im1k3")
+    fake.power_meter.calibrated_mj.sim_put(2.5)
+    assert fake.power_meter.calibrated_uj.get() == pytest.approx(2500.0)

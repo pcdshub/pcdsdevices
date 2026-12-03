@@ -465,6 +465,74 @@ class PPMPowerMeter(BaseInterface, Device):
     )
 
 
+class PPMPowerMeterCalib(BaseInterface, Device):
+    """
+    PPM power meter with a linear voltage calibration (CC 3.3.0 layout).
+
+    The older power meter of the L2SI PPM, still run by some PLCs (kfe IM1K3,
+    txi-hxr IM2L1). It has no responsivity or background collection: the PLC
+    applies a relative offset and ratio to the raw voltage and a ratio to mJ.
+
+    `calibrated_base` = (`raw_voltage` + `calib_offset`) * `calib_ratio`
+
+    `calibrated_mj` = `calibrated_base` * `calib_mj_ratio`
+    """
+
+    tab_component_names = True
+
+    raw_voltage = Cpt(PytmcSignal, ":VOLT", io="i", kind="normal", doc="Raw readback from the power meter.")
+
+    calibrated_base = Cpt(
+        PytmcSignal, ":CALIB", io="i", kind="normal", doc="Raw voltage with the relative offset and ratio applied."
+    )
+
+    calibrated_mj = Cpt(
+        PytmcSignal, ":MJ", io="i", kind="normal", doc="Calibrated absolute measurement of beam power in physics units."
+    )
+
+    calibrated_uj = Cpt(
+        UnitConversionDerivedSignal,
+        derived_from="calibrated_mj",
+        derived_units="uJ",
+        original_units="mJ",
+        write_access=False,
+    )
+
+    calib_offset = Cpt(PytmcSignal, ":CALIB:OFFSET", io="io", kind="config", doc="Offset added to the raw voltage.")
+
+    calib_ratio = Cpt(PytmcSignal, ":CALIB:RATIO", io="io", kind="config", doc="Ratio applied to the offset voltage.")
+
+    calib_mj_ratio = Cpt(
+        PytmcSignal, ":CALIB:MJ_RATIO", io="io", kind="config", doc="Ratio from the calibrated value to mJ."
+    )
+
+    thermocouple = Cpt(TwinCATThermocouple, "", kind="normal", doc="Thermocouple on the power meter holder.")
+
+    raw_voltage_buffer = Cpt(
+        PytmcSignal,
+        ":VOLT_BUFFER",
+        io="i",
+        kind="omitted",
+        doc="Array of the last 1000 raw measurements. Polls faster than the EPICS updates.",
+    )
+
+    calibrated_base_buffer = Cpt(
+        PytmcSignal,
+        ":CALIB_BUFFER",
+        io="i",
+        kind="omitted",
+        doc="Array of the last 1000 calibrated values. Polls faster than the EPICS updates.",
+    )
+
+    calibrated_mj_buffer = Cpt(
+        PytmcSignal,
+        ":MJ_BUFFER",
+        io="i",
+        kind="omitted",
+        doc="Array of the last 1000 fully calibrated measurements. Polls faster than the EPICS updates.",
+    )
+
+
 class PPM(LCLS2ImagerBase):
     """
     L2SI's Power and Profile Monitor design.
@@ -633,6 +701,18 @@ class PPMMal(PPM):
         LCLS2TargetMal, ":MMS:STATE", kind="hinted", doc="Control of the diagnostic stack via saved positions."
     )
     y_motor = Cpt(TwinCATMREAxis, ":MMS", kind="normal", doc="Direct control of the diagnostic stack motor.")
+
+
+class PPMCalibMal(PPMMal):
+    """
+    PPM on the new motion library with the calibrated power meter.
+
+    Same as `PPMMal` for a PPM whose PLC still runs the older power meter
+    (`PPMPowerMeterCalib`: CALIB offset and ratios, no responsivity or
+    background collection), such as kfe IM1K3.
+    """
+
+    power_meter = Cpt(PPMPowerMeterCalib, ":SPM", kind="normal", doc="Device that measures power of incident beam.")
 
 
 class XPIMMal(XPIM):
