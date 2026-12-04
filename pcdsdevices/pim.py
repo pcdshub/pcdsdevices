@@ -25,10 +25,11 @@ from .epics_motor import IMS, BeckhoffAxisNoOffset
 from .inout import InOutRecordPositioner
 from .interface import BaseInterface, LightpathInOutCptMixin
 from .keithley import IM3L0_K2700
-from .pmps import TwinCATStatePMPS
+from .pmps import TwinCATMalStatePMPS, TwinCATStatePMPS
 from .sensors import TwinCATThermocouple
 from .signal import PytmcSignal, UnitConversionDerivedSignal
 from .state import StatePositioner
+from .twincat_motor import TwinCATMREAxis
 from .utils import get_status_float, get_status_value, reorder_components
 from .variety import set_metadata
 
@@ -464,6 +465,74 @@ class PPMPowerMeter(BaseInterface, Device):
     )
 
 
+class PPMPowerMeterCalib(BaseInterface, Device):
+    """
+    PPM power meter with a linear voltage calibration (CC 3.3.0 layout).
+
+    The older power meter of the L2SI PPM, still run by some PLCs (kfe IM1K3,
+    txi-hxr IM2L1). It has no responsivity or background collection: the PLC
+    applies a relative offset and ratio to the raw voltage and a ratio to mJ.
+
+    `calibrated_base` = (`raw_voltage` + `calib_offset`) * `calib_ratio`
+
+    `calibrated_mj` = `calibrated_base` * `calib_mj_ratio`
+    """
+
+    tab_component_names = True
+
+    raw_voltage = Cpt(PytmcSignal, ":VOLT", io="i", kind="normal", doc="Raw readback from the power meter.")
+
+    calibrated_base = Cpt(
+        PytmcSignal, ":CALIB", io="i", kind="normal", doc="Raw voltage with the relative offset and ratio applied."
+    )
+
+    calibrated_mj = Cpt(
+        PytmcSignal, ":MJ", io="i", kind="normal", doc="Calibrated absolute measurement of beam power in physics units."
+    )
+
+    calibrated_uj = Cpt(
+        UnitConversionDerivedSignal,
+        derived_from="calibrated_mj",
+        derived_units="uJ",
+        original_units="mJ",
+        write_access=False,
+    )
+
+    calib_offset = Cpt(PytmcSignal, ":CALIB:OFFSET", io="io", kind="config", doc="Offset added to the raw voltage.")
+
+    calib_ratio = Cpt(PytmcSignal, ":CALIB:RATIO", io="io", kind="config", doc="Ratio applied to the offset voltage.")
+
+    calib_mj_ratio = Cpt(
+        PytmcSignal, ":CALIB:MJ_RATIO", io="io", kind="config", doc="Ratio from the calibrated value to mJ."
+    )
+
+    thermocouple = Cpt(TwinCATThermocouple, "", kind="normal", doc="Thermocouple on the power meter holder.")
+
+    raw_voltage_buffer = Cpt(
+        PytmcSignal,
+        ":VOLT_BUFFER",
+        io="i",
+        kind="omitted",
+        doc="Array of the last 1000 raw measurements. Polls faster than the EPICS updates.",
+    )
+
+    calibrated_base_buffer = Cpt(
+        PytmcSignal,
+        ":CALIB_BUFFER",
+        io="i",
+        kind="omitted",
+        doc="Array of the last 1000 calibrated values. Polls faster than the EPICS updates.",
+    )
+
+    calibrated_mj_buffer = Cpt(
+        PytmcSignal,
+        ":MJ_BUFFER",
+        io="i",
+        kind="omitted",
+        doc="Array of the last 1000 fully calibrated measurements. Polls faster than the EPICS updates.",
+    )
+
+
 class PPM(LCLS2ImagerBase):
     """
     L2SI's Power and Profile Monitor design.
@@ -604,6 +673,78 @@ class IM2K0(LCLS2ImagerBase):
     led = Cpt(XPIMLED, ":CIL", kind="config", doc="LED for viewing the reticle.")
     flow_switch = Cpt(J120K, "", kind="normal", doc="Device that indicates nominal PCW Flow Rate.")
     # Nothing else! No power meter, no zoom/focus, no filter wheel...
+
+
+class LCLS2TargetMal(TwinCATMalStatePMPS):
+    """
+    Controls the PPM and XTES Imager states on the new motion library.
+
+    The ``lcls-twincat-motion-abstraction`` counterpart of `LCLS2Target`: 4
+    states (OUT and 3 targets), no motion parameters per state, and the PLC
+    state table names its one motor ``Y`` with a 3-digit state index
+    (``:MMS:STATE:Y:001``).
+    """
+
+    config = UpCpt(state_count=4, motor_tokens=("Y",), index_digits=3)
+
+
+class PPMMal(PPM):
+    """
+    L2SI Power and Profile Monitor on the new motion library.
+
+    Same device as `PPM` for a PLC running ``lcls-twincat-motion-abstraction``:
+    the target states use the new format and the stack motor is a
+    `TwinCATMREAxis`. Use `PPM` for PLCs still on the older motion library.
+    """
+
+    target = Cpt(
+        LCLS2TargetMal, ":MMS:STATE", kind="hinted", doc="Control of the diagnostic stack via saved positions."
+    )
+    y_motor = Cpt(TwinCATMREAxis, ":MMS", kind="normal", doc="Direct control of the diagnostic stack motor.")
+
+
+class PPMCalibMal(PPMMal):
+    """
+    PPM on the new motion library with the calibrated power meter.
+
+    Same as `PPMMal` for a PPM whose PLC still runs the older power meter
+    (`PPMPowerMeterCalib`: CALIB offset and ratios, no responsivity or
+    background collection), such as kfe IM1K3.
+    """
+
+    power_meter = Cpt(PPMPowerMeterCalib, ":SPM", kind="normal", doc="Device that measures power of incident beam.")
+
+
+class XPIMMal(XPIM):
+    """
+    XTES Imager on the new motion library.
+
+    Same device as `XPIM` for a PLC running ``lcls-twincat-motion-abstraction``:
+    the target states use the new format and the stack, zoom and focus motors
+    are `TwinCATMREAxis`. Use `XPIM` for PLCs still on the older motion library.
+    """
+
+    target = Cpt(
+        LCLS2TargetMal, ":MMS:STATE", kind="hinted", doc="Control of the diagnostic stack via saved positions."
+    )
+    y_motor = Cpt(TwinCATMREAxis, ":MMS", kind="normal", doc="Direct control of the diagnostic stack motor.")
+    zoom_motor = Cpt(TwinCATMREAxis, ":CLZ", kind="normal", doc="Motorized zoom.")
+    focus_motor = Cpt(TwinCATMREAxis, ":CLF", kind="normal", doc="Motorized focus.")
+
+
+class IM2K0Mal(IM2K0):
+    """
+    IM2K0 imager on the new motion library.
+
+    Same device as `IM2K0` for a PLC running ``lcls-twincat-motion-abstraction``:
+    the target states use the new format and the stack motor is a
+    `TwinCATMREAxis`. Use `IM2K0` for PLCs still on the older motion library.
+    """
+
+    target = Cpt(
+        LCLS2TargetMal, ":MMS:STATE", kind="hinted", doc="Control of the diagnostic stack via saved positions."
+    )
+    y_motor = Cpt(TwinCATMREAxis, ":MMS", kind="normal", doc="Direct control of the diagnostic stack motor.")
 
 
 @reorder_components(end_with=["k2700", "power_meter", "yag_thermocouple", "led"])
