@@ -4,8 +4,9 @@ from .device import GroupDevice
 from .device import UpdateComponent as UpCpt
 from .epics_motor import BeckhoffAxis, EpicsMotorInterface
 from .interface import BaseInterface, LightpathInOutCptMixin
-from .pmps import TwinCATStatePMPS
+from .pmps import TwinCATMalStatePMPS, TwinCATStatePMPS
 from .signal import PytmcSignal
+from .twincat_motor import TwinCATMREAxis
 
 
 class ReflaserL2SIMirror(TwinCATStatePMPS):
@@ -42,3 +43,31 @@ class ReflaserL2SI(BaseInterface, GroupDevice, LightpathInOutCptMixin):
     pico2 = Cpt(EpicsMotorInterface, ":MCP:02", kind="config", doc="Laser alignment 02")
     pico3 = Cpt(EpicsMotorInterface, ":MCP:03", kind="config", doc="Laser alignment 03")
     pico4 = Cpt(EpicsMotorInterface, ":MCP:04", kind="config", doc="Laser alignment 04")
+
+
+class ReflaserL2SIMirrorMal(TwinCATMalStatePMPS):
+    """
+    Controls the reference laser's states on the new motion library.
+
+    The ``lcls-twincat-motion-abstraction`` counterpart of
+    `ReflaserL2SIMirror`. The PLC state table names its one motor ``Y`` and
+    pads the state index to 3 digits (``:MMS:STATE:Y:001``), and the states
+    carry no motion parameters.
+    """
+
+    config = UpCpt(state_count=2, motor_tokens=("Y",), index_digits=3)
+
+
+class ReflaserL2SIMal(ReflaserL2SI):
+    """
+    The L2SI reference laser on the new motion library.
+
+    Same device as `ReflaserL2SI` for a PLC running
+    ``lcls-twincat-motion-abstraction``: the mirror uses the new state format
+    and the mirror motor is a `TwinCATMREAxis`, whose PLC PVs sit directly
+    under ``:MMS`` instead of ``:MMS:PLC``. Use `ReflaserL2SI` for PLCs still
+    on the older motion library.
+    """
+
+    mirror = Cpt(ReflaserL2SIMirrorMal, ":MMS:STATE", kind="hinted", doc="In/Out control of Reflaser Mirror")
+    y_motor = Cpt(TwinCATMREAxis, ":MMS", kind="normal", doc="Direct control of mirror motor.")
