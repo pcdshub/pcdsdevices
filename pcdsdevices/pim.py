@@ -465,6 +465,12 @@ class PPMPowerMeter(BaseInterface, Device):
     )
 
 
+class PPMPowerMeterNoTC(PPMPowerMeter):
+    """A PPMPowerMeter without a thermocouple"""
+
+    thermocouple = None
+
+
 class PPMPowerMeterCalib(BaseInterface, Device):
     """
     PPM power meter with a linear voltage calibration (CC 3.3.0 layout).
