@@ -1435,10 +1435,10 @@ class AT3K2(AttenuatorSXR_LadderTwoBladeLBD):
     flow_meter = None
     blade_03 = None
 
-    
+
 class AT4K2(AttenuatorSXR_LadderTwoBladeLBD):
     """
-    AT1K2 solid attenuator variant from the LCLS-II L2SI project.
+    AT4K2 solid attenuator variant from the LCLS-II L2SI project.
 
     This has 2 blades, each with up to 8 filters each.
     This class includes a calculator to aid in determining which filters to
