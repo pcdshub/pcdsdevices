@@ -1040,6 +1040,7 @@ pcdsdevices.rtds_ebd
     pcdsdevices.rtds_ebd.RTDSK0
     pcdsdevices.rtds_ebd.RTDSL0
     pcdsdevices.rtds_ebd.RTDSX0ThreeStage
+    pcdsdevices.rtds_ebd.RTDSX0ThreeStageMal
 
 pcdsdevices.sample_delivery
 ---------------------------

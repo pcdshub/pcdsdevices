@@ -7,6 +7,7 @@ from .epics_motor import BeckhoffAxis
 from .inout import InOutPositioner
 from .interface import BaseInterface, LightpathInOutCptMixin, LightpathMixin
 from .signal import EpicsSignalRO, PytmcSignal
+from .twincat_motor import TwinCATMREAxis
 
 
 class PneumaticActuator(InOutPositioner):
@@ -60,6 +61,21 @@ class RTDSX0ThreeStage(BaseInterface, LightpathMixin):
         # Logic, calculations using open_limit for y-stage
         status = LightpathState(inserted=not open_limit, removed=open_limit, output={"K0": 0.0})
         return status
+
+
+class RTDSX0ThreeStageMal(RTDSX0ThreeStage):
+    """
+    Three stages X,Y,Z, for solid drilling experiments, on the new motion library.
+
+    Same device as `RTDSX0ThreeStage` for a PLC running
+    ``lcls-twincat-motion-abstraction``: the X, Y and Z stages are
+    `TwinCATMREAxis`. Use `RTDSX0ThreeStage` for PLCs still on the older
+    motion library.
+    """
+
+    mmsx = Cpt(TwinCATMREAxis, ":MMS:X", kind="normal")
+    mmsy = Cpt(TwinCATMREAxis, ":MMS:Y", kind="normal")
+    mmsz = Cpt(TwinCATMREAxis, ":MMS:Z", kind="normal")
 
 
 class RTDSBase(BaseInterface, GroupDevice, LightpathInOutCptMixin):
