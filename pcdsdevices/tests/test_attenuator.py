@@ -8,7 +8,19 @@ import pytest
 from ophyd.sim import make_fake_device
 from ophyd.status import wait as status_wait
 
-from ..attenuator import AT1K2, AT1K4, AT2K2, AT2L0, MAX_FILTERS, AttBase, Attenuator, _att_classes
+from ..attenuator import (
+    AT1K2,
+    AT1K4,
+    AT1K4Mal,
+    AT2K2,
+    AT2L0,
+    MAX_FILTERS,
+    AttBase,
+    Attenuator,
+    AttenuatorSXR_Ladder,
+    AttenuatorSXR_LadderMal,
+    _att_classes,
+)
 from .conftest import wait_and_assert
 
 logger = logging.getLogger(__name__)
@@ -180,7 +192,7 @@ def test_attenuator_disconnected():
     AttBase("TST:ATT", name="test_att")
 
 
-@pytest.fixture(params=["at2l0", "at1k4", "at1k2", "at2k2"])
+@pytest.fixture(params=["at2l0", "at1k4", "at1k2", "at2k2", "at1k3_mal"])
 def fake_new_attenuator(request):
     """Attenuators new to LCLS-II."""
     attname = request.param
@@ -196,6 +208,9 @@ def fake_new_attenuator(request):
     if attname == "at2k2":
         FakeAT2K2 = make_fake_device(AT2K2)
         return FakeAT2K2("AT2K2:", calculator_prefix="AT2K2:CALC", name="fake_at2k2")
+    if attname == "at1k3_mal":
+        FakeAT1K3 = make_fake_device(AttenuatorSXR_LadderMal)
+        return FakeAT1K3("AT1K3:L2SI", calculator_prefix="AT1K3:CALC", name="fake_at1k3")
     raise RuntimeError(f"Unknown attenuator {attname}")
 
 
@@ -255,3 +270,24 @@ def test_at2l0_clear_errors(at2l0):
     at2l0.clear_errors()
     for sig in signals:
         wait_and_assert(sig, 1)
+
+
+def test_sxr_ladder_mal_pvs():
+    att = AttenuatorSXR_LadderMal("AT1K3:L2SI", calculator_prefix="AT1K3:CALC", name="at1k3")
+    blade = att.blade_02
+    assert blade.state.config.state01.state_name.pvname == "AT1K3:L2SI:MMS:02:STATE:Y:001:NAME_RBV"
+    assert blade.state.config.state09.state_name.pvname == "AT1K3:L2SI:MMS:02:STATE:Y:009:NAME_RBV"
+    assert blade.state.state.setpoint_pvname == "AT1K3:L2SI:MMS:02:STATE:SET"
+    assert blade.motor.plc.err_code.pvname == "AT1K3:L2SI:MMS:02:nErrorId_RBV"
+    assert blade.rtd1.temperature.pvname == "AT1K3:L2SI:MMS:02:RTD:1:TEMP_RBV"
+    assert blade.rtd2.temperature.pvname == "AT1K3:L2SI:MMS:02:RTD:2:TEMP_RBV"
+    # The older-library class keeps its layout.
+    old = AttenuatorSXR_Ladder("AT1K3:L2SI", calculator_prefix="AT1K3:CALC", name="old")
+    assert old.blade_02.state.config.state01.state_name.pvname == "AT1K3:L2SI:MMS:02:STATE:01:NAME_RBV"
+    assert old.blade_02.motor.plc.err_code.pvname == "AT1K3:L2SI:MMS:02:PLC:nErrorId_RBV"
+
+
+def test_at1k4_mal_has_no_flow_meter():
+    att = AT1K4Mal("AT1K4:L2SI", calculator_prefix="AT1K4:CALC", name="at1k4")
+    assert "flow_meter" not in att.component_names
+    assert att.blade_01.state.config.state09.state_name.pvname == "AT1K4:L2SI:MMS:01:STATE:Y:009:NAME_RBV"

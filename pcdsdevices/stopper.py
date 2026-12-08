@@ -7,11 +7,14 @@ from ophyd import Component as Cpt
 from ophyd import EpicsSignal, EpicsSignalRO
 from ophyd import FormattedComponent as FCpt
 
+from .device import UpdateComponent as UpCpt
 from .digital_signals import J120K
 from .epics_motor import BeckhoffAxisNoOffset
 from .inout import InOutPositioner, InOutPVStatePositioner, TwinCATInOutPositioner
 from .interface import BaseInterface, LightpathInOutCptMixin, LightpathInOutMixin, LightpathMixin
 from .signal import PytmcSignal
+from .state import TwinCATMalStatePositioner
+from .twincat_motor import TwinCATMREAxis
 
 
 class Commands(IntEnum):
@@ -258,3 +261,28 @@ class ST1K0(BaseInterface, LightpathInOutCptMixin):
     ):
         self.cam_prefix = cam_prefix
         super().__init__(prefix, *args, name=name, **kwargs)
+
+
+class ST1K0StatesMal(TwinCATMalStatePositioner, TwinCATInOutPositioner):
+    """
+    ST1K0 in/out states on the new motion library.
+
+    2 states (OUT and IN), no motion parameters per state, and the PLC state
+    table names its one motor ``Y`` with a 3-digit state index
+    (``:STATE:Y:001``).
+    """
+
+    config = UpCpt(state_count=2, motor_tokens=("Y",), index_digits=3)
+
+
+class ST1K0Mal(ST1K0):
+    """
+    ST1K0 on the new motion library.
+
+    Same device as `ST1K0` for a PLC running ``lcls-twincat-motion-abstraction``:
+    the states use the new format and the absorber motor is a
+    `TwinCATMREAxis`. Use `ST1K0` for PLCs still on the older motion library.
+    """
+
+    state = Cpt(ST1K0StatesMal, ":STATE", kind="hinted")
+    absorber_vert = Cpt(TwinCATMREAxis, "", kind="normal")

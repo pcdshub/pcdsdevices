@@ -87,6 +87,7 @@ pcdsdevices.attenuator
 
     pcdsdevices.attenuator.AT1K2
     pcdsdevices.attenuator.AT1K4
+    pcdsdevices.attenuator.AT1K4Mal
     pcdsdevices.attenuator.AT2K2
     pcdsdevices.attenuator.AT2L0
     pcdsdevices.attenuator.AT3K2
@@ -101,6 +102,7 @@ pcdsdevices.attenuator
     pcdsdevices.attenuator.AttenuatorCalculatorSXR_TwoBlade
     pcdsdevices.attenuator.AttenuatorCalculator_AT2L0
     pcdsdevices.attenuator.AttenuatorSXR_Ladder
+    pcdsdevices.attenuator.AttenuatorSXR_LadderMal
     pcdsdevices.attenuator.AttenuatorSXR_LadderTwoBladeLBD
     pcdsdevices.attenuator.FEESolidAttenuatorBlade
     pcdsdevices.attenuator.FEESolidAttenuatorStates
@@ -112,7 +114,9 @@ pcdsdevices.attenuator
     pcdsdevices.attenuator.GattApertureY
     pcdsdevices.attenuator.SXRGasAtt
     pcdsdevices.attenuator.SXRLadderAttenuatorBlade
+    pcdsdevices.attenuator.SXRLadderAttenuatorBladeMal
     pcdsdevices.attenuator.SXRLadderAttenuatorStates
+    pcdsdevices.attenuator.SXRLadderAttenuatorStatesMal
     pcdsdevices.attenuator.get_blade_enum
     pcdsdevices.attenuator.render_ascii_att
 
@@ -874,9 +878,11 @@ pcdsdevices.pim
     :toctree: generated
 
     pcdsdevices.pim.IM2K0
+    pcdsdevices.pim.IM2K0Mal
     pcdsdevices.pim.IM3L0
     pcdsdevices.pim.LCLS2ImagerBase
     pcdsdevices.pim.LCLS2Target
+    pcdsdevices.pim.LCLS2TargetMal
     pcdsdevices.pim.PIM
     pcdsdevices.pim.PIMWithBoth
     pcdsdevices.pim.PIMWithFocus
@@ -884,11 +890,15 @@ pcdsdevices.pim
     pcdsdevices.pim.PIMY
     pcdsdevices.pim.PPM
     pcdsdevices.pim.PPMCOOL
+    pcdsdevices.pim.PPMCalibMal
     pcdsdevices.pim.PPMCoolSwitch
+    pcdsdevices.pim.PPMMal
     pcdsdevices.pim.PPMPowerMeter
+    pcdsdevices.pim.PPMPowerMeterCalib
     pcdsdevices.pim.XPIM
     pcdsdevices.pim.XPIMFilterWheel
     pcdsdevices.pim.XPIMLED
+    pcdsdevices.pim.XPIMMal
 
 pcdsdevices.pmps
 ----------------
@@ -1007,6 +1017,8 @@ pcdsdevices.ref
 
     pcdsdevices.ref.ReflaserL2SI
     pcdsdevices.ref.ReflaserL2SIMirror
+    pcdsdevices.ref.ReflaserL2SIMal
+    pcdsdevices.ref.ReflaserL2SIMirrorMal
 
 pcdsdevices.rs_powersupply
 --------------------------
@@ -1028,6 +1040,7 @@ pcdsdevices.rtds_ebd
     pcdsdevices.rtds_ebd.RTDSK0
     pcdsdevices.rtds_ebd.RTDSL0
     pcdsdevices.rtds_ebd.RTDSX0ThreeStage
+    pcdsdevices.rtds_ebd.RTDSX0ThreeStageMal
 
 pcdsdevices.sample_delivery
 ---------------------------
@@ -1132,6 +1145,8 @@ pcdsdevices.slits
     pcdsdevices.slits.SlitPositioner
     pcdsdevices.slits.Slits
     pcdsdevices.slits.SlitsBase
+    pcdsdevices.slits.TwinCATMREPowerSlits
+    pcdsdevices.slits.TwinCATMRESlits
 
 pcdsdevices.smarpod
 -------------------
@@ -1204,6 +1219,8 @@ pcdsdevices.stopper
 
     pcdsdevices.stopper.PPSStopper
     pcdsdevices.stopper.PPSStopper2PV
+    pcdsdevices.stopper.ST1K0Mal
+    pcdsdevices.stopper.ST1K0StatesMal
     pcdsdevices.stopper.Stopper
 
 pcdsdevices.sxr_test_absorber
@@ -1341,6 +1358,8 @@ pcdsdevices.wfs
     :toctree: generated
 
     pcdsdevices.wfs.WaveFrontSensorStates
+    pcdsdevices.wfs.WaveFrontSensorStatesMal
     pcdsdevices.wfs.WaveFrontSensorTarget
     pcdsdevices.wfs.WaveFrontSensorTargetCool
     pcdsdevices.wfs.WaveFrontSensorTargetFDQ
+    pcdsdevices.wfs.WaveFrontSensorTargetMal

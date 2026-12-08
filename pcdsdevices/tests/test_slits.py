@@ -4,7 +4,15 @@ from unittest.mock import Mock
 import pytest
 from ophyd.sim import make_fake_device
 
-from ..slits import BeckhoffSlits, LusiSlits, SimLusiSlits, SL2K4Slits
+from ..slits import (
+    BeckhoffSlits,
+    LusiSlits,
+    PowerSlits,
+    SimLusiSlits,
+    SL2K4Slits,
+    TwinCATMREPowerSlits,
+    TwinCATMRESlits,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -177,3 +185,32 @@ def test_sl2k4_slits(fake_sl2k4_slits):
 def test_slits_disconnected():
     LusiSlits("TST:JAWS:", name="Test Slits")
     BeckhoffSlits("TST:BK", name="test_slits")
+    TwinCATMRESlits("TST:MRE", name="test_mre_slits")
+
+
+def test_twincat_mre_slits_pvs():
+    slits = TwinCATMRESlits("SL1K3:SCATTER", name="sl1k3")
+    assert slits.top.plc.err_code.pvname == "SL1K3:SCATTER:MMS:TOP:nErrorId_RBV"
+    assert slits.south.readback.pvname == "SL1K3:SCATTER:MMS:SOUTH.RBV"
+    assert slits.xwidth.setpoint.setpoint_pvname == "SL1K3:SCATTER:XWID_REQ"
+    # The older-library class keeps its PLC sub-device path.
+    old = BeckhoffSlits("SL1K3:SCATTER", name="old")
+    assert old.top.plc.err_code.pvname == "SL1K3:SCATTER:MMS:TOP:PLC:nErrorId_RBV"
+
+
+def test_twincat_mre_slits_dmov():
+    FakeMRESlits = make_fake_device(TwinCATMRESlits)
+    sl = FakeMRESlits("TST:MRE", name="fake_mre_slits")
+    for done in (sl.done_top, sl.done_bottom, sl.done_north, sl.done_south):
+        done.sim_put(True)
+    assert sl.done_all.get()
+    sl.done_north.sim_put(False)
+    assert not sl.done_all.get()
+
+
+def test_twincat_mre_power_slits_pvs():
+    slits = TwinCATMREPowerSlits("SL1K0:POWER", name="sl1k0")
+    assert slits.top.plc.err_code.pvname == "SL1K0:POWER:MMS:TOP:nErrorId_RBV"
+    assert slits.flow_switch.flow_ok.pvname == "SL1K0:POWER:FSW:FLOW_OK_RBV"
+    old = PowerSlits("SL1K0:POWER", name="old")
+    assert old.top.plc.err_code.pvname == "SL1K0:POWER:MMS:TOP:PLC:nErrorId_RBV"
