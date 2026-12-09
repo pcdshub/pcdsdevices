@@ -1362,5 +1362,6 @@ pcdsdevices.wfs
     pcdsdevices.wfs.WaveFrontSensorStatesMal
     pcdsdevices.wfs.WaveFrontSensorTarget
     pcdsdevices.wfs.WaveFrontSensorTargetCool
+    pcdsdevices.wfs.WaveFrontSensorTargetCoolMal
     pcdsdevices.wfs.WaveFrontSensorTargetFDQ
     pcdsdevices.wfs.WaveFrontSensorTargetMal
