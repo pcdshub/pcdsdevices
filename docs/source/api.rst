@@ -892,6 +892,7 @@ pcdsdevices.pim
     pcdsdevices.pim.PPMCOOL
     pcdsdevices.pim.PPMCalibMal
     pcdsdevices.pim.PPMCoolSwitch
+    pcdsdevices.pim.PPMCoolSwitchCalibMal
     pcdsdevices.pim.PPMMal
     pcdsdevices.pim.PPMPowerMeter
     pcdsdevices.pim.PPMPowerMeterCalib
