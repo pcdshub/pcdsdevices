@@ -98,3 +98,14 @@ class WaveFrontSensorTargetMal(WaveFrontSensorTarget):
     )
     y_motor = Cpt(TwinCATMREAxis, ":MMS:Y", kind="normal", doc="Direct control of the diagnostic stack motor.")
     z_motor = Cpt(TwinCATMREAxis, ":MMS:Z", kind="normal", doc="Z position of target stack for focus control.")
+
+
+class WaveFrontSensorTargetCoolMal(WaveFrontSensorTargetMal):
+    """
+    `WaveFrontSensorTargetMal` with a cooling flow switch.
+
+    The new motion library counterpart of `WaveFrontSensorTargetCool`, such as
+    kfe PF1K0.
+    """
+
+    flow_switch = Cpt(J120K, "", kind="normal", doc="Device that indicates nominal PCW Flow Rate.")

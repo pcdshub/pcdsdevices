@@ -721,6 +721,17 @@ class PPMCalibMal(PPMMal):
     power_meter = Cpt(PPMPowerMeterCalib, ":SPM", kind="normal", doc="Device that measures power of incident beam.")
 
 
+class PPMCoolSwitchCalibMal(PPMCalibMal):
+    """
+    `PPMCalibMal` with a cooling flow switch.
+
+    The new motion library counterpart of `PPMCoolSwitch` for a PPM that also
+    runs the calibrated power meter, such as kfe IM1K3.
+    """
+
+    flow_switch = Cpt(J120K, "", kind="normal", doc="Device that indicates nominal PCW Flow Rate.")
+
+
 class XPIMMal(XPIM):
     """
     XTES Imager on the new motion library.
