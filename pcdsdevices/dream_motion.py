@@ -152,7 +152,6 @@ class DREAM_Sample_Paddle(BaseInterface, GroupDevice):
     # Motor components
     state = Cpt(DREAM_Sample_Paddle_SmarAct_State, ":STATE", kind="hinted", doc="Sample paddle state")
     set_metadata(state, dict(variety="command-enum"))
-    maint_mode = Cpt(PytmcSignal, ":MAINTMODE", io="io", kind="hinted", doc="DGPD sequence mover maintenance mode")
     seq_state = Cpt(PytmcSignal, ":SEQSTATE", io="i", kind="hinted", doc="Sequence mover state", string=True)
     seq_enable = Cpt(PytmcSignal, ":SEQENABLE", io="io", kind="hinted", doc="DGPD sequence mover enable/disable")
     reset = Cpt(PytmcSignal, ":RESET", io="io", kind="hinted", doc="DGPD sequence mover reset")
