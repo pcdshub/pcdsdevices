@@ -44,3 +44,4 @@ class MBES(BaseInterface, GroupDevice):
     gas_needle_z = Cpt(BeckhoffAxis, ":MMS:09", kind="normal")
 
     sample_paddle = Cpt(BeckhoffAxis, ":MMS:10", kind="normal")
+    mirror_axis = Cpt(BeckhoffAxis, ":MMS:11", kind="normal")
