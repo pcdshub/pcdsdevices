@@ -56,6 +56,18 @@ def test_pim_stage(fake_pim):
 
 
 @pytest.mark.timeout(5)
+def test_pim_insert_diode(fake_pim):
+    logger.debug("test_pim_insert_diode")
+    pim = fake_pim
+    pim.remove()
+    assert pim.removed
+    pim.insert_diode()
+    assert pim.state.get_state(pim.state.state.get()).name == "DIODE"
+    assert pim.inserted
+    assert not pim.removed
+
+
+@pytest.mark.timeout(5)
 def test_pim_init():
     logger.debug("test_pim_init")
     FakePIM = make_fake_device(PIM)
