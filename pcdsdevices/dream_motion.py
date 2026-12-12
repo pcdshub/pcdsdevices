@@ -6,14 +6,14 @@ This module contains classes related to the TMO-DREAM Motion System
 
 from ophyd import Component as Cpt
 from ophyd import FormattedComponent as FCpt
-from ophyd.signal import EpicsSignal
 
 from .device import GroupDevice
+from .device import UpdateComponent as UpCpt
 from .epics_motor import BeckhoffAxis, SmarAct, SmarActEtherCAT
 from .interface import BaseInterface
+from .pmps import TwinCATStatePMPS
 from .signal import PytmcSignal
 from .slits import MetaDataDict
-from .state import StatePositioner
 from .variety import set_metadata
 
 
@@ -122,14 +122,15 @@ class DREAM_SL3K4(BaseInterface, GroupDevice):
         )
 
 
-class DREAM_Sample_Paddle_SmarAct_State(StatePositioner):
-    state = Cpt(
-        EpicsSignal,
-        ":GET_RBV",
-        write_pv=":SET",
-        kind="hinted",
-        doc="Setpoint and readback for state position.",
-    )
+class DREAM_Sample_Paddle_SmarAct_State(TwinCATStatePMPS):
+    """
+    DGPD combined RET-X-Y-Z state mover with a shared PMPS transition.
+
+    Standard N-D TwinCAT state layout under ``DREAM:PF:STATE``: 10 states
+    (OUT, TARGET1A-1D, TARGET2-6) for 4 motors (M1..M4 = RET, X, Y, Z).
+    """
+
+    config = UpCpt(state_count=10, motor_count=4)
 
 
 class DREAM_Sample_Paddle(BaseInterface, GroupDevice):
