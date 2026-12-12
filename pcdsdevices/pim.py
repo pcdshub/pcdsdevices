@@ -97,7 +97,7 @@ class PIM(BaseInterface, GroupDevice, LightpathInOutCptMixin):
     zoom = FCpt(IMS, "{self._prefix_zoom}", kind="normal")
     detector = FCpt(PCDSAreaDetectorEmbedded, "{self._prefix_det}", kind="normal")
 
-    tab_whitelist = ["y", "remove", "insert", "removed", "inserted"]
+    tab_whitelist = ["y", "remove", "insert", "insert_diode", "removed", "inserted"]
     tab_component_names = True
 
     lightpath_cpts = ["state"]
@@ -170,6 +170,15 @@ Y Position: {y_pos} [{y_units}]
     def insert(self, moved_cb=None, timeout=None, wait=False):
         """Moves the YAG into the beam."""
         return self.state.insert(moved_cb=moved_cb, timeout=timeout, wait=wait)
+
+    def insert_diode(self, moved_cb=None, timeout=None, wait=False):
+        """
+        Moves the diode into the beam.
+
+        This is only valid on PIMs that have a diode state; the state list is
+        discovered from the device, so not every PIM will accept this.
+        """
+        return self.state.move("DIODE", moved_cb=moved_cb, timeout=timeout, wait=wait)
 
     def remove(self, moved_cb=None, timeout=None, wait=False):
         """Moves the YAG and diode out of the beam."""
