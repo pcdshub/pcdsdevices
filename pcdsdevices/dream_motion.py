@@ -154,7 +154,6 @@ class DREAM_Sample_Paddle(BaseInterface, GroupDevice):
     set_metadata(state, dict(variety="command-enum"))
     seq_state = Cpt(PytmcSignal, ":SEQSTATE", io="i", kind="hinted", doc="Sequence mover state", string=True)
     seq_enable = Cpt(PytmcSignal, ":SEQENABLE", io="io", kind="hinted", doc="DGPD sequence mover enable/disable")
-    reset = Cpt(PytmcSignal, ":RESET", io="io", kind="hinted", doc="DGPD sequence mover reset")
     ret_eps_bypass = Cpt(PytmcSignal, ":bEpsRETBypass", io="io", kind="hinted", doc="RET EPS Bypass")
     x_eps_bypass = Cpt(PytmcSignal, ":bEpsXBypass", io="io", kind="hinted", doc="X EPS Bypass")
     y_eps_bypass = Cpt(PytmcSignal, ":bEpsYBypass", io="io", kind="hinted", doc="Y EPS Bypass")
