@@ -6,6 +6,7 @@ This module contains classes related to the TMO-DREAM Motion System
 
 from ophyd import Component as Cpt
 from ophyd import FormattedComponent as FCpt
+from ophyd.signal import EpicsSignal
 
 from .device import GroupDevice
 from .device import UpdateComponent as UpCpt
@@ -122,15 +123,31 @@ class DREAM_SL3K4(BaseInterface, GroupDevice):
         )
 
 
-class DREAM_Sample_Paddle_SmarAct_State(TwinCATStatePMPS):
+class _DREAM_Sample_Paddle_StateConfig(TwinCATStatePMPS):
+    """DGPD state config: 10 states (OUT, TARGET1A-1D, TARGET2-6) x 4 motors (M1..M4 = RET, X, Y, Z)."""
+
+    config = UpCpt(state_count=10, motor_count=4)
+
+
+class DREAM_Sample_Paddle_SmarAct_State(_DREAM_Sample_Paddle_StateConfig):
     """
     DGPD combined RET-X-Y-Z state mover with a shared PMPS transition.
 
-    Standard N-D TwinCAT state layout under ``DREAM:PF:STATE``: 10 states
-    (OUT, TARGET1A-1D, TARGET2-6) for 4 motors (M1..M4 = RET, X, Y, Z).
+    Standard N-D TwinCAT state layout under ``DREAM:PF:STATE``. The state
+    labels are the ``E_DGPDState`` enum strings of the state record itself,
+    which match the per-state names, rather than the 40 per-motor ``:NAME``
+    PVs: those arrive after the screen is built and leave the typhos state
+    selector empty.
     """
 
-    config = UpCpt(state_count=10, motor_count=4)
+    state = Cpt(
+        EpicsSignal,
+        ":GET_RBV",
+        write_pv=":SET",
+        kind="hinted",
+        doc="Setpoint and readback for TwinCAT state position.",
+    )
+    set_metadata(state, dict(variety="command-enum"))
 
 
 class DREAM_Sample_Paddle(BaseInterface, GroupDevice):
