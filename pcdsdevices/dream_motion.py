@@ -9,11 +9,12 @@ from ophyd import FormattedComponent as FCpt
 from ophyd.signal import EpicsSignal
 
 from .device import GroupDevice
+from .device import UpdateComponent as UpCpt
 from .epics_motor import BeckhoffAxis, SmarAct, SmarActEtherCAT
 from .interface import BaseInterface
+from .pmps import TwinCATStatePMPS
 from .signal import PytmcSignal
 from .slits import MetaDataDict
-from .state import StatePositioner
 from .variety import set_metadata
 
 
@@ -122,14 +123,31 @@ class DREAM_SL3K4(BaseInterface, GroupDevice):
         )
 
 
-class DREAM_Sample_Paddle_SmarAct_State(StatePositioner):
+class _DREAM_Sample_Paddle_StateConfig(TwinCATStatePMPS):
+    """DGPD state config: 10 states (OUT, TARGET1A-1D, TARGET2-6) x 4 motors (M1..M4 = RET, X, Y, Z)."""
+
+    config = UpCpt(state_count=10, motor_count=4)
+
+
+class DREAM_Sample_Paddle_SmarAct_State(_DREAM_Sample_Paddle_StateConfig):
+    """
+    DGPD combined RET-X-Y-Z state mover with a shared PMPS transition.
+
+    Standard N-D TwinCAT state layout under ``DREAM:PF:STATE``. The state
+    labels are the ``E_DGPDState`` enum strings of the state record itself,
+    which match the per-state names, rather than the 40 per-motor ``:NAME``
+    PVs: those arrive after the screen is built and leave the typhos state
+    selector empty.
+    """
+
     state = Cpt(
         EpicsSignal,
         ":GET_RBV",
         write_pv=":SET",
         kind="hinted",
-        doc="Setpoint and readback for state position.",
+        doc="Setpoint and readback for TwinCAT state position.",
     )
+    set_metadata(state, dict(variety="command-enum"))
 
 
 class DREAM_Sample_Paddle(BaseInterface, GroupDevice):
@@ -151,10 +169,8 @@ class DREAM_Sample_Paddle(BaseInterface, GroupDevice):
     # Motor components
     state = Cpt(DREAM_Sample_Paddle_SmarAct_State, ":STATE", kind="hinted", doc="Sample paddle state")
     set_metadata(state, dict(variety="command-enum"))
-    maint_mode = Cpt(PytmcSignal, ":MAINTMODE", io="io", kind="hinted", doc="DGPD sequence mover maintenance mode")
     seq_state = Cpt(PytmcSignal, ":SEQSTATE", io="i", kind="hinted", doc="Sequence mover state", string=True)
     seq_enable = Cpt(PytmcSignal, ":SEQENABLE", io="io", kind="hinted", doc="DGPD sequence mover enable/disable")
-    reset = Cpt(PytmcSignal, ":RESET", io="io", kind="hinted", doc="DGPD sequence mover reset")
     ret_eps_bypass = Cpt(PytmcSignal, ":bEpsRETBypass", io="io", kind="hinted", doc="RET EPS Bypass")
     x_eps_bypass = Cpt(PytmcSignal, ":bEpsXBypass", io="io", kind="hinted", doc="X EPS Bypass")
     y_eps_bypass = Cpt(PytmcSignal, ":bEpsYBypass", io="io", kind="hinted", doc="Y EPS Bypass")
