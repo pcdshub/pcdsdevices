@@ -1469,6 +1469,44 @@ class AT1K4Mal(AttenuatorSXR_LadderMal):
     flow_meter = None
 
 
+class FEESolidAttenuatorStatesMal(TwinCATMalStatePositioner, TwinCATInOutPositioner):
+    """
+    The states class for a standard in/out attenuator blade on the new motion library.
+
+    The ``lcls-twincat-motion-abstraction`` counterpart of
+    `FEESolidAttenuatorStates`: 2 states (OUT and IN), no motion parameters
+    per state, and the PLC state table names its one motor ``Y`` with a
+    3-digit state index (``:STATE:Y:001``).
+    """
+
+    config = UpCpt(state_count=2, motor_tokens=("Y",), index_digits=3)
+
+
+class FEESolidAttenuatorBladeMal(FEESolidAttenuatorBlade):
+    """
+    One in/out solid attenuator blade on the new motion library.
+
+    Same as `FEESolidAttenuatorBlade`, with the new-format states, the motor as
+    a `TwinCATMREAxis` and the filter the PLC reports for the blade.
+    """
+
+    state = Cpt(FEESolidAttenuatorStatesMal, ":STATE")
+    motor = Cpt(TwinCATMREAxis, "")
+    filter_material = Cpt(
+        PytmcSignal, ":FILTER:MATERIAL", io="i", kind="config", string=True, doc="Material of the blade's filter."
+    )
+    filter_thickness = Cpt(
+        PytmcSignal, ":FILTER:THICKNESS", io="i", kind="config", doc="Thickness of the blade's filter."
+    )
+    filter_transmission = Cpt(
+        PytmcSignal,
+        ":FILTER:TRANSMISSION",
+        io="i",
+        kind="normal",
+        doc="Transmission of the blade's filter, as the PLC calculates it.",
+    )
+
+
 class AT3K2(AttenuatorSXR_LadderTwoBladeLBD):
     """
     AT1K2 solid attenuator variant from the LCLS-II L2SI project.
@@ -1795,6 +1833,70 @@ Transmission (E={energy} keV): {transmission}
 Transmission for 3rd harmonic (E={energy_3} keV): {transmission_3}
 Error Summary: {error_sum}
 """
+
+
+class AT2L0Mal(AT2L0):
+    """
+    AT2L0 solid attenuator on the new motion library.
+
+    Same device as `AT2L0` (18 filters and 1 inspection mirror, the
+    calculator) for a PLC running ``lcls-twincat-motion-abstraction``. Each
+    blade uses `FEESolidAttenuatorBladeMal`, and the overall transmission the
+    PLC calculates from the inserted filters is read back. Use `AT2L0` for PLCs
+    still on the older motion library.
+    """
+
+    plc_transmission = Cpt(
+        PytmcSignal,
+        ":TRANSMISSION",
+        io="i",
+        kind="normal",
+        doc="Overall transmission of the inserted filters, as the PLC calculates it.",
+    )
+
+    def _get_blade_error_attrs_mal() -> Generator[str, None, None]:
+        """The blade attributes checked for errors: a `TwinCATMREAxis` reads back with ``readback``."""
+        for index in range(1, 20):
+            yield f"blade_{index:02d}.state.error"
+            yield f"blade_{index:02d}.state.error_id"
+            yield f"blade_{index:02d}.state.error_message"
+            yield f"blade_{index:02d}.motor.plc.err_code"
+            yield f"blade_{index:02d}.motor.readback"
+
+    error_summary = Cpt(
+        MultiDerivedSignalRO,
+        calculate_on_get=AT2L0._check_errors,
+        attrs=list(_get_blade_error_attrs_mal()),
+        doc="summarize the errors at any time on any blade via a string",
+    )
+    set_metadata(error_summary, dict(variety="text-multiline"))
+    error_summary_bitmask = Cpt(
+        MultiDerivedSignalRO,
+        calculate_on_get=AT2L0._check_errors_bitmask,
+        attrs=list(_get_blade_error_attrs_mal()),
+        doc="summarize errors at any time on any blade via a bitmask",
+    )
+    set_metadata(error_summary_bitmask, dict(variety="bitmask", bits=18))
+
+    blade_01 = Cpt(FEESolidAttenuatorBladeMal, ":MMS:01")
+    blade_02 = Cpt(FEESolidAttenuatorBladeMal, ":MMS:02")
+    blade_03 = Cpt(FEESolidAttenuatorBladeMal, ":MMS:03")
+    blade_04 = Cpt(FEESolidAttenuatorBladeMal, ":MMS:04")
+    blade_05 = Cpt(FEESolidAttenuatorBladeMal, ":MMS:05")
+    blade_06 = Cpt(FEESolidAttenuatorBladeMal, ":MMS:06")
+    blade_07 = Cpt(FEESolidAttenuatorBladeMal, ":MMS:07")
+    blade_08 = Cpt(FEESolidAttenuatorBladeMal, ":MMS:08")
+    blade_09 = Cpt(FEESolidAttenuatorBladeMal, ":MMS:09")
+    blade_10 = Cpt(FEESolidAttenuatorBladeMal, ":MMS:10")
+    blade_11 = Cpt(FEESolidAttenuatorBladeMal, ":MMS:11")
+    blade_12 = Cpt(FEESolidAttenuatorBladeMal, ":MMS:12")
+    blade_13 = Cpt(FEESolidAttenuatorBladeMal, ":MMS:13")
+    blade_14 = Cpt(FEESolidAttenuatorBladeMal, ":MMS:14")
+    blade_15 = Cpt(FEESolidAttenuatorBladeMal, ":MMS:15")
+    blade_16 = Cpt(FEESolidAttenuatorBladeMal, ":MMS:16")
+    blade_17 = Cpt(FEESolidAttenuatorBladeMal, ":MMS:17")
+    blade_18 = Cpt(FEESolidAttenuatorBladeMal, ":MMS:18")
+    blade_19 = Cpt(FEESolidAttenuatorBladeMal, ":MMS:19")
 
 
 FEESolidAttenuator = AT2L0  # back-compatibility

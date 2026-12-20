@@ -790,3 +790,25 @@ class PPMCoolSwitch(PPM):
     """
 
     flow_switch = Cpt(J120K, "", kind="normal", doc="Device that indicates nominal PCW Flow Rate.")
+
+
+class PPMCoolSwitchMal(PPMMal):
+    """
+    `PPMMal` with a cooling flow switch.
+
+    The new motion library counterpart of `PPMCoolSwitch`, such as lfe IM1L1
+    and IM5L0.
+    """
+
+    flow_switch = Cpt(J120K, "", kind="normal", doc="Device that indicates nominal PCW Flow Rate.")
+
+
+class IM3L0Mal(PPMCoolSwitchMal):
+    """
+    IM3L0 on the new motion library.
+
+    The new motion library counterpart of `IM3L0`: a `PPMCoolSwitchMal` with
+    the device's Keithley 2700.
+    """
+
+    k2700 = Cpt(IM3L0_K2700, ":SPM:K2700", doc="Digital multimeter to get power readouts for this device.")
