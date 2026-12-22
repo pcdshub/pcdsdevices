@@ -726,6 +726,21 @@ def _rtd_fields(cls, attr_base, range_, **kwargs):
     return defn
 
 
+def _blade_rtd_fields(cls, attr_base, blades, per_blade=2, **kwargs):
+    """
+    Two RTDs per blade, as the PLC publishes them: ``:TOP:RTD:01``,
+    ``:TOP:RTD:02``, ``:BOTTOM:RTD:01`` and so on. They are numbered in
+    order, so ``rtd1`` and ``rtd2`` are on the first blade.
+    """
+    defn = OrderedDict()
+    i = 0
+    for blade in blades:
+        for n in range(1, per_blade + 1):
+            i += 1
+            defn[f"{attr_base}{i}"] = (cls, f":{blade}:RTD:{n:02d}", kwargs)
+    return defn
+
+
 class PowerSlits(BeckhoffSlits):
     """
     'SL*:POWER'.
@@ -750,8 +765,14 @@ class TwinCATMREPowerSlits(PowerSlits):
     ``lcls-twincat-motion-abstraction``: each blade is a `TwinCATMREAxis`,
     as in `TwinCATMRESlits`. Use `PowerSlits` for PLCs still on the older
     motion library.
+
+    The RTDs are read where the PLC publishes them, two per blade
+    (``:TOP:RTD:01``, ``:TOP:RTD:02``, ``:BOTTOM:RTD:01`` and so on), as
+    `TwinCATTempSensor`. ``rtd1`` and ``rtd2`` are on the top blade, then
+    bottom, north and south.
     """
 
+    rtds = DDCpt(_blade_rtd_fields(TwinCATTempSensor, "rtd", ("TOP", "BOTTOM", "NORTH", "SOUTH"), kind="normal"))
     xwidth = Cpt(TwinCATMRESlitPositioner, "", slit_type="XWIDTH", kind="hinted")
     ywidth = Cpt(TwinCATMRESlitPositioner, "", slit_type="YWIDTH", kind="hinted")
     xcenter = Cpt(TwinCATMRESlitPositioner, "", slit_type="XCENTER", kind="normal")

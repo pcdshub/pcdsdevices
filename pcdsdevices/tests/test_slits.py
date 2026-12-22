@@ -5,6 +5,7 @@ from unittest.mock import Mock
 import pytest
 from ophyd.sim import make_fake_device
 
+from ..sensors import RTD
 from ..slits import (
     BeckhoffSlitPositioner,
     BeckhoffSlits,
@@ -238,3 +239,31 @@ def test_twincat_mre_power_slits_pvs():
     assert slits.flow_switch.flow_ok.pvname == "SL1K0:POWER:FSW:FLOW_OK_RBV"
     old = PowerSlits("SL1K0:POWER", name="old")
     assert old.top.plc.err_code.pvname == "SL1K0:POWER:MMS:TOP:PLC:nErrorId_RBV"
+
+
+def test_twincat_mre_power_slits_rtd_pvs():
+    expected = [
+        "TOP:RTD:01",
+        "TOP:RTD:02",
+        "BOTTOM:RTD:01",
+        "BOTTOM:RTD:02",
+        "NORTH:RTD:01",
+        "NORTH:RTD:02",
+        "SOUTH:RTD:01",
+        "SOUTH:RTD:02",
+    ]
+    slits = TwinCATMREPowerSlits("SL1K0:POWER", name="sl1k0")
+    for i, suffix in enumerate(expected, start=1):
+        rtd = getattr(slits.rtds, f"rtd{i}")
+        assert rtd.temperature.pvname == f"SL1K0:POWER:{suffix}:TEMP_RBV"
+        assert rtd.sensor_connected.pvname == f"SL1K0:POWER:{suffix}:CONN_RBV"
+        assert rtd.error.pvname == f"SL1K0:POWER:{suffix}:ERR_RBV"
+
+
+def test_power_slits_rtds_unchanged():
+    """The older-library PowerSlits keep their eight RTD placeholders."""
+    slits = PowerSlits("SL1K0:POWER", name="old")
+    for i in range(1, 9):
+        rtd = getattr(slits.rtds, f"rtd{i}")
+        assert type(rtd) is RTD
+        assert rtd.prefix == f"SL1K0:POWER:RTD:{i:02d}"
