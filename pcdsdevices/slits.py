@@ -566,6 +566,22 @@ class BeckhoffSlits(SlitsBase):
         return super().calc_lightpath_state(xwidth=xwidth_readback, ywidth=ywidth_readback)
 
 
+class TwinCATMRESlitPositioner(BeckhoffSlitPositioner):
+    """
+    Slit axis of `TwinCATMRESlits` and `TwinCATMREPowerSlits`.
+
+    The parent slits are a `GroupDevice`, which sets ``parent`` to `None`
+    and keeps itself in ``biological_parent``. Queue the GO through it, so
+    that ``move()`` on a width or center sends GO and waits for DMOV.
+    """
+
+    @BeckhoffSlitPositioner.actuate.sub_value
+    def _execute_move(self, *args, value, **kwargs):
+        if value == 1:
+            parent = self.parent or self.biological_parent
+            parent.exec_queue.put(1)
+
+
 class TwinCATMRESlits(BeckhoffSlits):
     """
     LCLS-II slits on the new motion library.
@@ -577,6 +593,10 @@ class TwinCATMRESlits(BeckhoffSlits):
     motion library.
     """
 
+    xwidth = Cpt(TwinCATMRESlitPositioner, "", slit_type="XWIDTH", kind="hinted")
+    ywidth = Cpt(TwinCATMRESlitPositioner, "", slit_type="YWIDTH", kind="hinted")
+    xcenter = Cpt(TwinCATMRESlitPositioner, "", slit_type="XCENTER", kind="normal")
+    ycenter = Cpt(TwinCATMRESlitPositioner, "", slit_type="YCENTER", kind="normal")
     top = Cpt(TwinCATMREAxis, ":MMS:TOP", kind="normal")
     bottom = Cpt(TwinCATMREAxis, ":MMS:BOTTOM", kind="normal")
     north = Cpt(TwinCATMREAxis, ":MMS:NORTH", kind="normal")
@@ -732,6 +752,10 @@ class TwinCATMREPowerSlits(PowerSlits):
     motion library.
     """
 
+    xwidth = Cpt(TwinCATMRESlitPositioner, "", slit_type="XWIDTH", kind="hinted")
+    ywidth = Cpt(TwinCATMRESlitPositioner, "", slit_type="YWIDTH", kind="hinted")
+    xcenter = Cpt(TwinCATMRESlitPositioner, "", slit_type="XCENTER", kind="normal")
+    ycenter = Cpt(TwinCATMRESlitPositioner, "", slit_type="YCENTER", kind="normal")
     top = Cpt(TwinCATMREAxis, ":MMS:TOP", kind="normal")
     bottom = Cpt(TwinCATMREAxis, ":MMS:BOTTOM", kind="normal")
     north = Cpt(TwinCATMREAxis, ":MMS:NORTH", kind="normal")

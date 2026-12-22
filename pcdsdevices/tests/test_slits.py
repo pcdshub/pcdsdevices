@@ -1,10 +1,12 @@
 import logging
+import time
 from unittest.mock import Mock
 
 import pytest
 from ophyd.sim import make_fake_device
 
 from ..slits import (
+    BeckhoffSlitPositioner,
     BeckhoffSlits,
     LusiSlits,
     PowerSlits,
@@ -196,6 +198,28 @@ def test_twincat_mre_slits_pvs():
     # The older-library class keeps its PLC sub-device path.
     old = BeckhoffSlits("SL1K3:SCATTER", name="old")
     assert old.top.plc.err_code.pvname == "SL1K3:SCATTER:MMS:TOP:PLC:nErrorId_RBV"
+
+
+@pytest.mark.parametrize("cls", [TwinCATMRESlits, TwinCATMREPowerSlits])
+def test_twincat_mre_slit_positioner_queues_go(cls):
+    """Actuating a slit axis queues the GO of the parent slits, which is a GroupDevice (no parent reference)."""
+    sl = make_fake_device(cls)("TST:BK", name="fake_bk_slits")
+    assert sl.xwidth.parent is None
+    sl.exec_queue.put(0)
+    sl.exec_move.sim_put(0)
+    sl.xwidth.actuate.put(1)
+    assert sl.exec_queue.get() == 1
+    deadline = time.monotonic() + 3
+    while sl.exec_move.get() != 1 and time.monotonic() < deadline:
+        time.sleep(0.05)
+    assert sl.exec_move.get() == 1
+
+
+@pytest.mark.parametrize("cls", [BeckhoffSlits, PowerSlits])
+def test_legacy_slits_keep_beckhoff_slit_positioner(cls):
+    """The older-library slits keep the unchanged BeckhoffSlitPositioner."""
+    for axis in ("xwidth", "ywidth", "xcenter", "ycenter"):
+        assert getattr(cls, axis).cls is BeckhoffSlitPositioner
 
 
 def test_twincat_mre_slits_dmov():
