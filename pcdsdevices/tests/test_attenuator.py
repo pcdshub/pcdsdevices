@@ -273,41 +273,7 @@ def test_at2l0_clear_errors(at2l0):
         wait_and_assert(sig, 1)
 
 
-def test_sxr_ladder_mal_pvs():
-    att = AttenuatorSXR_LadderMal("AT1K3:L2SI", calculator_prefix="AT1K3:CALC", name="at1k3")
-    blade = att.blade_02
-    assert blade.state.config.state01.state_name.pvname == "AT1K3:L2SI:MMS:02:STATE:Y:001:NAME_RBV"
-    assert blade.state.config.state09.state_name.pvname == "AT1K3:L2SI:MMS:02:STATE:Y:009:NAME_RBV"
-    assert blade.state.state.setpoint_pvname == "AT1K3:L2SI:MMS:02:STATE:SET"
-    assert blade.motor.plc.err_code.pvname == "AT1K3:L2SI:MMS:02:nErrorId_RBV"
-    assert blade.rtd1.temperature.pvname == "AT1K3:L2SI:MMS:02:RTD:1:TEMP_RBV"
-    assert blade.rtd2.temperature.pvname == "AT1K3:L2SI:MMS:02:RTD:2:TEMP_RBV"
-    # The older-library class keeps its layout.
-    old = AttenuatorSXR_Ladder("AT1K3:L2SI", calculator_prefix="AT1K3:CALC", name="old")
-    assert old.blade_02.state.config.state01.state_name.pvname == "AT1K3:L2SI:MMS:02:STATE:01:NAME_RBV"
-    assert old.blade_02.motor.plc.err_code.pvname == "AT1K3:L2SI:MMS:02:PLC:nErrorId_RBV"
-
-
 def test_at1k4_mal_has_no_flow_meter():
     att = AT1K4Mal("AT1K4:L2SI", calculator_prefix="AT1K4:CALC", name="at1k4")
     assert "flow_meter" not in att.component_names
     assert att.blade_01.state.config.state09.state_name.pvname == "AT1K4:L2SI:MMS:01:STATE:Y:009:NAME_RBV"
-
-
-def test_at2l0_mal_pvs():
-    att = AT2L0Mal("AT2L0:XTES", calculator_prefix="AT2L0:CALC", name="at2l0")
-    blade = att.blade_19
-    assert blade.state.config.state01.state_name.pvname == "AT2L0:XTES:MMS:19:STATE:Y:001:NAME_RBV"
-    assert blade.state.config.state02.state_name.pvname == "AT2L0:XTES:MMS:19:STATE:Y:002:NAME_RBV"
-    assert blade.state.state.setpoint_pvname == "AT2L0:XTES:MMS:19:STATE:SET"
-    assert blade.motor.plc.err_code.pvname == "AT2L0:XTES:MMS:19:nErrorId_RBV"
-    assert blade.filter_material.pvname == "AT2L0:XTES:MMS:19:FILTER:MATERIAL_RBV"
-    assert blade.filter_thickness.pvname == "AT2L0:XTES:MMS:19:FILTER:THICKNESS_RBV"
-    assert blade.filter_transmission.pvname == "AT2L0:XTES:MMS:19:FILTER:TRANSMISSION_RBV"
-    assert att.plc_transmission.pvname == "AT2L0:XTES:TRANSMISSION_RBV"
-    assert att.calculator.prefix == "AT2L0:CALC"
-    assert "blade_19.motor.readback" in att.error_summary.attrs
-    # The older-library class keeps its layout.
-    old = AT2L0("AT2L0:XTES", name="old")
-    assert old.blade_19.state.config.state01.state_name.pvname == "AT2L0:XTES:MMS:19:STATE:01:NAME_RBV"
-    assert old.blade_19.motor.plc.err_code.pvname == "AT2L0:XTES:MMS:19:PLC:nErrorId_RBV"

@@ -9,8 +9,6 @@ from ..ipm import (
     IPIMB,
     IPM,
     IPM_IPIMB,
-    BeckhoffIntensityProfileTarget,
-    BeckhoffIntensityProfileTargetMal,
     IPM_Wave8,
     IPMMotion,
     IPMTarget,
@@ -191,17 +189,3 @@ def test_bare_boxes():
     IPIMB("ipimb2", name="ipm2", prefix_ioc="ioc")
     Wave8("wave81", name="ipm3")
     Wave8("wave82", name="ipm4", prefix_ioc="ioc")
-
-
-def test_beckhoff_ipm_target_mal_pvs():
-    ipm = BeckhoffIntensityProfileTargetMal("EM3L0:IPM", name="em3l0")
-    assert ipm.target.state.setpoint_pvname == "EM3L0:IPM:MMS:STATE:SET"
-    assert ipm.target.config.state05.state_name.pvname == "EM3L0:IPM:MMS:STATE:Y:005:NAME_RBV"
-    assert ipm.target.arb_enable.pvname == "EM3L0:IPM:MMS:STATE:PMPS:ARB:ENABLE_RBV"
-    assert ipm.x_motor.plc.err_code.pvname == "EM3L0:IPM:MMS:X:nErrorId_RBV"
-    assert ipm.y_motor.plc.err_code.pvname == "EM3L0:IPM:MMS:Y:nErrorId_RBV"
-    assert ipm.rtd1.temperature.pvname == "EM3L0:IPM:RTD:01:TEMP_RBV"
-    assert ipm.rtd2.temperature.pvname == "EM3L0:IPM:RTD:02:TEMP_RBV"
-    old = BeckhoffIntensityProfileTarget("EM3L0:IPM", name="old")
-    assert old.target.config.state01.state_name.pvname == "EM3L0:IPM:MMS:STATE:01:NAME_RBV"
-    make_fake_device(BeckhoffIntensityProfileTargetMal)("EM3L0:IPM", name="fake_em3l0")

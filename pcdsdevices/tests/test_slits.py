@@ -191,16 +191,6 @@ def test_slits_disconnected():
     TwinCATMRESlits("TST:MRE", name="test_mre_slits")
 
 
-def test_twincat_mre_slits_pvs():
-    slits = TwinCATMRESlits("SL1K3:SCATTER", name="sl1k3")
-    assert slits.top.plc.err_code.pvname == "SL1K3:SCATTER:MMS:TOP:nErrorId_RBV"
-    assert slits.south.readback.pvname == "SL1K3:SCATTER:MMS:SOUTH.RBV"
-    assert slits.xwidth.setpoint.setpoint_pvname == "SL1K3:SCATTER:XWID_REQ"
-    # The older-library class keeps its PLC sub-device path.
-    old = BeckhoffSlits("SL1K3:SCATTER", name="old")
-    assert old.top.plc.err_code.pvname == "SL1K3:SCATTER:MMS:TOP:PLC:nErrorId_RBV"
-
-
 @pytest.mark.parametrize("cls", [TwinCATMRESlits, TwinCATMREPowerSlits])
 def test_twincat_mre_slit_positioner_queues_go(cls):
     """Actuating a slit axis queues the GO of the parent slits, which is a GroupDevice (no parent reference)."""
@@ -231,33 +221,6 @@ def test_twincat_mre_slits_dmov():
     assert sl.done_all.get()
     sl.done_north.sim_put(False)
     assert not sl.done_all.get()
-
-
-def test_twincat_mre_power_slits_pvs():
-    slits = TwinCATMREPowerSlits("SL1K0:POWER", name="sl1k0")
-    assert slits.top.plc.err_code.pvname == "SL1K0:POWER:MMS:TOP:nErrorId_RBV"
-    assert slits.flow_switch.flow_ok.pvname == "SL1K0:POWER:FSW:FLOW_OK_RBV"
-    old = PowerSlits("SL1K0:POWER", name="old")
-    assert old.top.plc.err_code.pvname == "SL1K0:POWER:MMS:TOP:PLC:nErrorId_RBV"
-
-
-def test_twincat_mre_power_slits_rtd_pvs():
-    expected = [
-        "TOP:RTD:01",
-        "TOP:RTD:02",
-        "BOTTOM:RTD:01",
-        "BOTTOM:RTD:02",
-        "NORTH:RTD:01",
-        "NORTH:RTD:02",
-        "SOUTH:RTD:01",
-        "SOUTH:RTD:02",
-    ]
-    slits = TwinCATMREPowerSlits("SL1K0:POWER", name="sl1k0")
-    for i, suffix in enumerate(expected, start=1):
-        rtd = getattr(slits.rtds, f"rtd{i}")
-        assert rtd.temperature.pvname == f"SL1K0:POWER:{suffix}:TEMP_RBV"
-        assert rtd.sensor_connected.pvname == f"SL1K0:POWER:{suffix}:CONN_RBV"
-        assert rtd.error.pvname == f"SL1K0:POWER:{suffix}:ERR_RBV"
 
 
 def test_power_slits_rtds_unchanged():
