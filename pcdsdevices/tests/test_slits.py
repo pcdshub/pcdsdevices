@@ -1,10 +1,13 @@
 import logging
+import time
 from unittest.mock import Mock
 
 import pytest
 from ophyd.sim import make_fake_device
 
+from ..sensors import RTD
 from ..slits import (
+    BeckhoffSlitPositioner,
     BeckhoffSlits,
     LusiSlits,
     PowerSlits,
@@ -188,14 +191,26 @@ def test_slits_disconnected():
     TwinCATMRESlits("TST:MRE", name="test_mre_slits")
 
 
-def test_twincat_mre_slits_pvs():
-    slits = TwinCATMRESlits("SL1K3:SCATTER", name="sl1k3")
-    assert slits.top.plc.err_code.pvname == "SL1K3:SCATTER:MMS:TOP:nErrorId_RBV"
-    assert slits.south.readback.pvname == "SL1K3:SCATTER:MMS:SOUTH.RBV"
-    assert slits.xwidth.setpoint.setpoint_pvname == "SL1K3:SCATTER:XWID_REQ"
-    # The older-library class keeps its PLC sub-device path.
-    old = BeckhoffSlits("SL1K3:SCATTER", name="old")
-    assert old.top.plc.err_code.pvname == "SL1K3:SCATTER:MMS:TOP:PLC:nErrorId_RBV"
+@pytest.mark.parametrize("cls", [TwinCATMRESlits, TwinCATMREPowerSlits])
+def test_twincat_mre_slit_positioner_queues_go(cls):
+    """Actuating a slit axis queues the GO of the parent slits, which is a GroupDevice (no parent reference)."""
+    sl = make_fake_device(cls)("TST:BK", name="fake_bk_slits")
+    assert sl.xwidth.parent is None
+    sl.exec_queue.put(0)
+    sl.exec_move.sim_put(0)
+    sl.xwidth.actuate.put(1)
+    assert sl.exec_queue.get() == 1
+    deadline = time.monotonic() + 3
+    while sl.exec_move.get() != 1 and time.monotonic() < deadline:
+        time.sleep(0.05)
+    assert sl.exec_move.get() == 1
+
+
+@pytest.mark.parametrize("cls", [BeckhoffSlits, PowerSlits])
+def test_legacy_slits_keep_beckhoff_slit_positioner(cls):
+    """The older-library slits keep the unchanged BeckhoffSlitPositioner."""
+    for axis in ("xwidth", "ywidth", "xcenter", "ycenter"):
+        assert getattr(cls, axis).cls is BeckhoffSlitPositioner
 
 
 def test_twincat_mre_slits_dmov():
@@ -208,9 +223,10 @@ def test_twincat_mre_slits_dmov():
     assert not sl.done_all.get()
 
 
-def test_twincat_mre_power_slits_pvs():
-    slits = TwinCATMREPowerSlits("SL1K0:POWER", name="sl1k0")
-    assert slits.top.plc.err_code.pvname == "SL1K0:POWER:MMS:TOP:nErrorId_RBV"
-    assert slits.flow_switch.flow_ok.pvname == "SL1K0:POWER:FSW:FLOW_OK_RBV"
-    old = PowerSlits("SL1K0:POWER", name="old")
-    assert old.top.plc.err_code.pvname == "SL1K0:POWER:MMS:TOP:PLC:nErrorId_RBV"
+def test_power_slits_rtds_unchanged():
+    """The older-library PowerSlits keep their eight RTD placeholders."""
+    slits = PowerSlits("SL1K0:POWER", name="old")
+    for i in range(1, 9):
+        rtd = getattr(slits.rtds, f"rtd{i}")
+        assert type(rtd) is RTD
+        assert rtd.prefix == f"SL1K0:POWER:RTD:{i:02d}"

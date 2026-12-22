@@ -5,8 +5,9 @@ from .device import GroupDevice
 from .device import UpdateComponent as UpCpt
 from .epics_motor import BeckhoffAxisNoOffset
 from .interface import BaseInterface, LightpathInOutCptMixin
-from .pmps import TwinCATStatePMPS
+from .pmps import TwinCATMalStatePMPS, TwinCATStatePMPS
 from .sensors import TwinCATTempSensor
+from .twincat_motor import TwinCATMREAxis
 
 
 class GratingBeamSplitterStates(TwinCATStatePMPS):
@@ -106,3 +107,35 @@ class GratingBeamSplitterTarget(BaseInterface, GroupDevice, LightpathInOutCptMix
             grating_period = None
 
         return grating_period
+
+
+class GratingBeamSplitterStatesMal(TwinCATMalStatePMPS):
+    """
+    Controls the GBS target states on the new motion library.
+
+    The ``lcls-twincat-motion-abstraction`` counterpart of
+    `GratingBeamSplitterStates`: 10 states (OUT and 9 targets), no motion
+    parameters per state, and the PLC state table names its one motor ``Y``
+    with a 3-digit state index (``:MMS:STATE:Y:001``).
+    """
+
+    config = UpCpt(state_count=10, motor_tokens=("Y",), index_digits=3)
+
+
+class GratingBeamSplitterTargetMal(GratingBeamSplitterTarget):
+    """
+    Grating beam splitter target array on the new motion library.
+
+    Same device as `GratingBeamSplitterTarget` for a PLC running
+    ``lcls-twincat-motion-abstraction``: the target states use the new format
+    and the Y motor is a `TwinCATMREAxis`. Use `GratingBeamSplitterTarget` for
+    PLCs still on the older motion library.
+    """
+
+    target = Cpt(
+        GratingBeamSplitterStatesMal,
+        ":MMS:STATE",
+        kind="hinted",
+        doc="Control of the diagnostic stack via saved positions.",
+    )
+    y_motor = Cpt(TwinCATMREAxis, ":MMS:Y", kind="normal", doc="Direct control of the diagnostic stack motor.")

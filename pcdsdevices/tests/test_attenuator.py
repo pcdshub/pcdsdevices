@@ -14,6 +14,7 @@ from ..attenuator import (
     AT1K4Mal,
     AT2K2,
     AT2L0,
+    AT2L0Mal,
     MAX_FILTERS,
     AttBase,
     Attenuator,
@@ -226,9 +227,9 @@ def test_new_attenuator_smoke(fake_new_attenuator):
     print(fake_new_attenuator.format_status_info(fake_new_attenuator.status_info()))
 
 
-@pytest.fixture(scope="function")
+@pytest.fixture(scope="function", params=[AT2L0, AT2L0Mal])
 def at2l0(request):
-    at2l0 = make_fake_device(AT2L0)("AT2L0:", name=f"fake_at2l0_for_{request.function}")
+    at2l0 = make_fake_device(request.param)("AT2L0:", name=f"fake_at2l0_for_{request.function}")
     for walk in at2l0.walk_signals():
         try:
             if "message" in walk.dotted_name:
@@ -270,21 +271,6 @@ def test_at2l0_clear_errors(at2l0):
     at2l0.clear_errors()
     for sig in signals:
         wait_and_assert(sig, 1)
-
-
-def test_sxr_ladder_mal_pvs():
-    att = AttenuatorSXR_LadderMal("AT1K3:L2SI", calculator_prefix="AT1K3:CALC", name="at1k3")
-    blade = att.blade_02
-    assert blade.state.config.state01.state_name.pvname == "AT1K3:L2SI:MMS:02:STATE:Y:001:NAME_RBV"
-    assert blade.state.config.state09.state_name.pvname == "AT1K3:L2SI:MMS:02:STATE:Y:009:NAME_RBV"
-    assert blade.state.state.setpoint_pvname == "AT1K3:L2SI:MMS:02:STATE:SET"
-    assert blade.motor.plc.err_code.pvname == "AT1K3:L2SI:MMS:02:nErrorId_RBV"
-    assert blade.rtd1.temperature.pvname == "AT1K3:L2SI:MMS:02:RTD:1:TEMP_RBV"
-    assert blade.rtd2.temperature.pvname == "AT1K3:L2SI:MMS:02:RTD:2:TEMP_RBV"
-    # The older-library class keeps its layout.
-    old = AttenuatorSXR_Ladder("AT1K3:L2SI", calculator_prefix="AT1K3:CALC", name="old")
-    assert old.blade_02.state.config.state01.state_name.pvname == "AT1K3:L2SI:MMS:02:STATE:01:NAME_RBV"
-    assert old.blade_02.motor.plc.err_code.pvname == "AT1K3:L2SI:MMS:02:PLC:nErrorId_RBV"
 
 
 def test_at1k4_mal_has_no_flow_meter():

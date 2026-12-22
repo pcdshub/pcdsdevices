@@ -90,6 +90,7 @@ pcdsdevices.attenuator
     pcdsdevices.attenuator.AT1K4Mal
     pcdsdevices.attenuator.AT2K2
     pcdsdevices.attenuator.AT2L0
+    pcdsdevices.attenuator.AT2L0Mal
     pcdsdevices.attenuator.AT3K2
     pcdsdevices.attenuator.AttBase
     pcdsdevices.attenuator.AttBaseWith3rdHarmonic
@@ -105,7 +106,9 @@ pcdsdevices.attenuator
     pcdsdevices.attenuator.AttenuatorSXR_LadderMal
     pcdsdevices.attenuator.AttenuatorSXR_LadderTwoBladeLBD
     pcdsdevices.attenuator.FEESolidAttenuatorBlade
+    pcdsdevices.attenuator.FEESolidAttenuatorBladeMal
     pcdsdevices.attenuator.FEESolidAttenuatorStates
+    pcdsdevices.attenuator.FEESolidAttenuatorStatesMal
     pcdsdevices.attenuator.FeeAtt
     pcdsdevices.attenuator.FeeFilter
     pcdsdevices.attenuator.Filter
@@ -412,7 +415,9 @@ pcdsdevices.gbs
     :toctree: generated
 
     pcdsdevices.gbs.GratingBeamSplitterStates
+    pcdsdevices.gbs.GratingBeamSplitterStatesMal
     pcdsdevices.gbs.GratingBeamSplitterTarget
+    pcdsdevices.gbs.GratingBeamSplitterTargetMal
 
 pcdsdevices.gon
 ---------------
@@ -482,6 +487,7 @@ pcdsdevices.ipm
     :toctree: generated
 
     pcdsdevices.ipm.BeckhoffIntensityProfileTarget
+    pcdsdevices.ipm.BeckhoffIntensityProfileTargetMal
     pcdsdevices.ipm.IPIMB
     pcdsdevices.ipm.IPIMBChannel
     pcdsdevices.ipm.IPM
@@ -492,6 +498,7 @@ pcdsdevices.ipm
     pcdsdevices.ipm.IPM_IPIMB
     pcdsdevices.ipm.IPM_Wave8
     pcdsdevices.ipm.IntensityProfileMonitorStates
+    pcdsdevices.ipm.IntensityProfileMonitorStatesMal
     pcdsdevices.ipm.Wave8
     pcdsdevices.ipm.Wave8Channel
 
@@ -880,6 +887,7 @@ pcdsdevices.pim
     pcdsdevices.pim.IM2K0
     pcdsdevices.pim.IM2K0Mal
     pcdsdevices.pim.IM3L0
+    pcdsdevices.pim.IM3L0Mal
     pcdsdevices.pim.LCLS2ImagerBase
     pcdsdevices.pim.LCLS2Target
     pcdsdevices.pim.LCLS2TargetMal
@@ -893,6 +901,7 @@ pcdsdevices.pim
     pcdsdevices.pim.PPMCalibMal
     pcdsdevices.pim.PPMCoolSwitch
     pcdsdevices.pim.PPMCoolSwitchCalibMal
+    pcdsdevices.pim.PPMCoolSwitchMal
     pcdsdevices.pim.PPMMal
     pcdsdevices.pim.PPMPowerMeter
     pcdsdevices.pim.PPMPowerMeterCalib
@@ -1147,6 +1156,7 @@ pcdsdevices.slits
     pcdsdevices.slits.Slits
     pcdsdevices.slits.SlitsBase
     pcdsdevices.slits.TwinCATMREPowerSlits
+    pcdsdevices.slits.TwinCATMRESlitPositioner
     pcdsdevices.slits.TwinCATMRESlits
 
 pcdsdevices.smarpod

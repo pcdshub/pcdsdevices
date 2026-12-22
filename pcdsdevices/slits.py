@@ -566,6 +566,22 @@ class BeckhoffSlits(SlitsBase):
         return super().calc_lightpath_state(xwidth=xwidth_readback, ywidth=ywidth_readback)
 
 
+class TwinCATMRESlitPositioner(BeckhoffSlitPositioner):
+    """
+    Slit axis of `TwinCATMRESlits` and `TwinCATMREPowerSlits`.
+
+    The parent slits are a `GroupDevice`, which sets ``parent`` to `None`
+    and keeps itself in ``biological_parent``. Queue the GO through it, so
+    that ``move()`` on a width or center sends GO and waits for DMOV.
+    """
+
+    @BeckhoffSlitPositioner.actuate.sub_value
+    def _execute_move(self, *args, value, **kwargs):
+        if value == 1:
+            parent = self.parent or self.biological_parent
+            parent.exec_queue.put(1)
+
+
 class TwinCATMRESlits(BeckhoffSlits):
     """
     LCLS-II slits on the new motion library.
@@ -577,6 +593,10 @@ class TwinCATMRESlits(BeckhoffSlits):
     motion library.
     """
 
+    xwidth = Cpt(TwinCATMRESlitPositioner, "", slit_type="XWIDTH", kind="hinted")
+    ywidth = Cpt(TwinCATMRESlitPositioner, "", slit_type="YWIDTH", kind="hinted")
+    xcenter = Cpt(TwinCATMRESlitPositioner, "", slit_type="XCENTER", kind="normal")
+    ycenter = Cpt(TwinCATMRESlitPositioner, "", slit_type="YCENTER", kind="normal")
     top = Cpt(TwinCATMREAxis, ":MMS:TOP", kind="normal")
     bottom = Cpt(TwinCATMREAxis, ":MMS:BOTTOM", kind="normal")
     north = Cpt(TwinCATMREAxis, ":MMS:NORTH", kind="normal")
@@ -706,6 +726,21 @@ def _rtd_fields(cls, attr_base, range_, **kwargs):
     return defn
 
 
+def _blade_rtd_fields(cls, attr_base, blades, per_blade=2, **kwargs):
+    """
+    Two RTDs per blade, as the PLC publishes them: ``:TOP:RTD:01``,
+    ``:TOP:RTD:02``, ``:BOTTOM:RTD:01`` and so on. They are numbered in
+    order, so ``rtd1`` and ``rtd2`` are on the first blade.
+    """
+    defn = OrderedDict()
+    i = 0
+    for blade in blades:
+        for n in range(1, per_blade + 1):
+            i += 1
+            defn[f"{attr_base}{i}"] = (cls, f":{blade}:RTD:{n:02d}", kwargs)
+    return defn
+
+
 class PowerSlits(BeckhoffSlits):
     """
     'SL*:POWER'.
@@ -730,8 +765,18 @@ class TwinCATMREPowerSlits(PowerSlits):
     ``lcls-twincat-motion-abstraction``: each blade is a `TwinCATMREAxis`,
     as in `TwinCATMRESlits`. Use `PowerSlits` for PLCs still on the older
     motion library.
+
+    The RTDs are read where the PLC publishes them, two per blade
+    (``:TOP:RTD:01``, ``:TOP:RTD:02``, ``:BOTTOM:RTD:01`` and so on), as
+    `TwinCATTempSensor`. ``rtd1`` and ``rtd2`` are on the top blade, then
+    bottom, north and south.
     """
 
+    rtds = DDCpt(_blade_rtd_fields(TwinCATTempSensor, "rtd", ("TOP", "BOTTOM", "NORTH", "SOUTH"), kind="normal"))
+    xwidth = Cpt(TwinCATMRESlitPositioner, "", slit_type="XWIDTH", kind="hinted")
+    ywidth = Cpt(TwinCATMRESlitPositioner, "", slit_type="YWIDTH", kind="hinted")
+    xcenter = Cpt(TwinCATMRESlitPositioner, "", slit_type="XCENTER", kind="normal")
+    ycenter = Cpt(TwinCATMRESlitPositioner, "", slit_type="YCENTER", kind="normal")
     top = Cpt(TwinCATMREAxis, ":MMS:TOP", kind="normal")
     bottom = Cpt(TwinCATMREAxis, ":MMS:BOTTOM", kind="normal")
     north = Cpt(TwinCATMREAxis, ":MMS:NORTH", kind="normal")

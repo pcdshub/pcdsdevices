@@ -20,7 +20,9 @@ from .epics_motor import IMS, BeckhoffAxisNoOffset
 from .evr import Trigger
 from .inout import InOutRecordPositioner
 from .interface import BaseInterface, LightpathInOutCptMixin, LightpathMixin
-from .pmps import TwinCATStatePMPS
+from .pmps import TwinCATMalStatePMPS, TwinCATStatePMPS
+from .sensors import TwinCATTempSensor
+from .twincat_motor import TwinCATMREAxis
 from .utils import get_status_float, get_status_value, ipm_screen
 
 logger = logging.getLogger(__name__)
@@ -606,3 +608,39 @@ class BeckhoffIntensityProfileTarget(BaseInterface, GroupDevice, LightpathInOutC
     y_motor = Cpt(BeckhoffAxisNoOffset, ":MMS:Y", kind="normal", doc="Direct control of the diagnostic stack motor.")
     x_motor = Cpt(BeckhoffAxisNoOffset, ":MMS:X", kind="normal", doc="X position of target stack.")
     wave8 = Cpt(Wave8V2, ":W8:01", kind="hinted")
+
+
+class IntensityProfileMonitorStatesMal(TwinCATMalStatePMPS):
+    """
+    Controls the IPM target states on the new motion library.
+
+    The ``lcls-twincat-motion-abstraction`` counterpart of
+    `IntensityProfileMonitorStates`: 5 states (OUT and 4 targets), no motion
+    parameters per state, and the PLC state table names the Y motor ``Y`` with
+    a 3-digit state index (``:MMS:STATE:Y:001``).
+    """
+
+    config = UpCpt(state_count=5, motor_tokens=("Y",), index_digits=3)
+
+
+class BeckhoffIntensityProfileTargetMal(BeckhoffIntensityProfileTarget):
+    """
+    PLC-controlled intensity profile monitor on the new motion library.
+
+    Same device as `BeckhoffIntensityProfileTarget` for a PLC running
+    ``lcls-twincat-motion-abstraction``, such as lfe EM3L0: the target states
+    use the new format, the X and Y motors are `TwinCATMREAxis`, and the two
+    RTDs the PLC reads are shown. Use `BeckhoffIntensityProfileTarget` for PLCs
+    still on the older motion library.
+    """
+
+    target = Cpt(
+        IntensityProfileMonitorStatesMal,
+        ":MMS:STATE",
+        kind="hinted",
+        doc="Control of the diagnostic stack via saved positions.",
+    )
+    y_motor = Cpt(TwinCATMREAxis, ":MMS:Y", kind="normal", doc="Direct control of the diagnostic stack motor.")
+    x_motor = Cpt(TwinCATMREAxis, ":MMS:X", kind="normal", doc="X position of target stack.")
+    rtd1 = Cpt(TwinCATTempSensor, ":RTD:01", kind="normal", doc="First RTD.")
+    rtd2 = Cpt(TwinCATTempSensor, ":RTD:02", kind="normal", doc="Second RTD.")
