@@ -16,6 +16,7 @@ from ophyd.signal import EpicsSignal
 from ophyd.sim import fake_device_cache, make_fake_device
 from ophyd.status import SubscriptionStatus
 from ophyd.status import wait as status_wait
+from ophyd.utils import InvalidState
 
 from .device import GroupDevice
 from .device import UpdateComponent as UpCpt
@@ -993,6 +994,50 @@ class TwinCATMalStatePositioner(TwinCATStatePositioner):
         # removed state_velo) and defer to StatePositioner's, which wires up the
         # state metadata subscription.
         super(TwinCATStatePositioner, cls).__init_subclass__(**kwargs)
+
+    def set(self, position, moved_cb=None, timeout=None):
+        """
+        Move to the desired state and return completion information.
+
+        As `StatePositioner.set`, and the move also completes when ``:DONE``
+        goes from 0 back to 1 after the request while ``:GET_RBV`` is at the
+        requested state. A request for the state the device is already at
+        re-centres the stage without changing ``:GET_RBV``, so without this
+        the status would only end at its timeout. The move fails if ``:ERR``
+        is set when ``:DONE`` returns.
+        """
+        desired = self.get_state(position)
+        edge = {"seen_low": False, "status": None}
+
+        def done_edge(*, value, **kwargs):
+            if not value:
+                edge["seen_low"] = True
+                return
+            status = edge["status"]
+            if status is None or status.done or not edge["seen_low"]:
+                return
+            try:
+                if self.error.get():
+                    message = self.error_message.get()
+                    status.set_exception(
+                        RuntimeError(f"{self.name} ended the move to {desired.name} with an error: {message}")
+                    )
+                elif self.get_state(self.state.get()) == desired:
+                    status.set_finished()
+            except InvalidState:
+                # The state readback completed the status first.
+                pass
+
+        # Subscribe before the request is written, so the DONE 1 -> 0 edge is not missed.
+        cid = self.done.subscribe(done_edge, run=False)
+        try:
+            status = super().set(position, moved_cb=moved_cb, timeout=timeout)
+        except Exception:
+            self.done.unsubscribe(cid)
+            raise
+        edge["status"] = status
+        status.add_callback(lambda status: self.done.unsubscribe(cid))
+        return status
 
 
 class StateStatus(SubscriptionStatus):

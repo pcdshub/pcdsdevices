@@ -422,3 +422,73 @@ def test_twincat_mal_state_config_motor_tokens():
 
     with pytest.raises(ValueError):
         MalStatesBadTokens("TST:MMS:STATE", name="bad")
+
+
+def _fake_twincat_states(cls):
+    """A fake TwinCAT state device at OUT whose requests are not written."""
+
+    class States(cls):
+        pass
+
+    states = make_fake_device(States)("TST:MMS:STATE", name="states")
+    states.state.sim_set_enum_strs(("Unknown", "OUT", "TARGET1"))
+    states._late_state_init(enum_strs=["Unknown", "OUT", "TARGET1"])
+    states.state.sim_put(1)
+    states.done.sim_put(1)
+    states.error.sim_put(0)
+    states._do_move = Mock()
+    return states
+
+
+def test_twincat_mal_state_move_completes_on_readback():
+    logger.debug("test_twincat_mal_state_move_completes_on_readback")
+    states = _fake_twincat_states(TwinCATMalStatePositioner)
+    status = states.set("TARGET1", timeout=5)
+    states.done.sim_put(0)
+    assert not status.done
+    states.state.sim_put(2)
+    status.wait(timeout=1)
+    assert status.success
+    states.done.sim_put(1)
+    assert not states.done._callbacks[states.done.SUB_VALUE]
+
+
+def test_twincat_mal_state_same_state_completes_on_done_edge():
+    logger.debug("test_twincat_mal_state_same_state_completes_on_done_edge")
+    states = _fake_twincat_states(TwinCATMalStatePositioner)
+    status = states.set("OUT", timeout=5)
+    states._do_move.assert_called_once()
+    # DONE still TRUE from the last move does not end the new one.
+    states.done.sim_put(1)
+    assert not status.done
+    states.done.sim_put(0)
+    assert not status.done
+    states.done.sim_put(1)
+    status.wait(timeout=1)
+    assert status.success
+    assert not states.done._callbacks[states.done.SUB_VALUE]
+
+
+def test_twincat_mal_state_done_edge_with_error_fails():
+    logger.debug("test_twincat_mal_state_done_edge_with_error_fails")
+    states = _fake_twincat_states(TwinCATMalStatePositioner)
+    status = states.set("OUT", timeout=5)
+    states.done.sim_put(0)
+    states.error.sim_put(1)
+    states.done.sim_put(1)
+    with pytest.raises(RuntimeError):
+        status.wait(timeout=1)
+    assert not status.success
+
+
+def test_twincat_state_same_state_ignores_done_edge():
+    """The older-library TwinCATStatePositioner keeps the StatePositioner move."""
+    logger.debug("test_twincat_state_same_state_ignores_done_edge")
+    assert TwinCATStatePositioner.set is StatePositioner.set
+    states = _fake_twincat_states(TwinCATStatePositioner)
+    status = states.set("OUT", timeout=0.5)
+    states.done.sim_put(0)
+    states.done.sim_put(1)
+    assert not status.done
+    with pytest.raises(Exception):
+        status.wait(timeout=2)
