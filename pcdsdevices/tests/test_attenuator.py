@@ -7,6 +7,7 @@ from unittest.mock import Mock
 import pytest
 from ophyd.sim import make_fake_device
 from ophyd.status import wait as status_wait
+from pydm.display import load_py_file
 
 from ..attenuator import (
     AT1K2,
@@ -336,3 +337,17 @@ def test_he_satt_mal_screens():
     assert new == old.replace("epics_motor.BeckhoffAxis", "twincat_motor.TwinCATMREAxis")
     expert = (ui_path / "HE_SATTMal_expert.ui").read_text()
     assert "HE_SATTMal_overview.ui" in expert
+
+
+def test_he_satt_mal_screen_macros(monkeypatch):
+    # The widgets get their PVs from the macros, so PyDM must pass them on.
+    seen = {}
+
+    def fake_init(self, *args, **kwargs):
+        seen.update(kwargs)
+        self.ui = Mock()
+
+    monkeypatch.setattr("pcdsdevices.ui.HE_SATT.HeSattGUI.__init__", fake_init)
+    macros = {"prefix": "AT1L2:SOLID"}
+    load_py_file(str(ui_path / "HE_SATTMal.py"), macros=macros)
+    assert seen["macros"] == macros

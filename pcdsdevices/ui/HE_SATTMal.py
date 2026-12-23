@@ -9,8 +9,9 @@ class HeSattMalGUI(HeSattGUI):
     axis buttons.
     """
 
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
+    # PyDM passes the macros only when the signature names them.
+    def __init__(self, parent=None, macros=None, **kwargs):
+        super().__init__(parent=parent, macros=macros, **kwargs)
         self.ui.PyDMRelatedDisplayButton.filenames = ["HE_SATTMal_expert.ui"]
 
 
