@@ -14,11 +14,13 @@ from ..attenuator import (
     AT1K4Mal,
     AT2K2,
     AT2L0,
+    HE_SATT,
     MAX_FILTERS,
     AttBase,
     Attenuator,
     AttenuatorSXR_Ladder,
     AttenuatorSXR_LadderMal,
+    HE_SATTMal,
     _att_classes,
 )
 from .conftest import wait_and_assert
@@ -291,3 +293,30 @@ def test_at1k4_mal_has_no_flow_meter():
     att = AT1K4Mal("AT1K4:L2SI", calculator_prefix="AT1K4:CALC", name="at1k4")
     assert "flow_meter" not in att.component_names
     assert att.blade_01.state.config.state09.state_name.pvname == "AT1K4:L2SI:MMS:01:STATE:Y:009:NAME_RBV"
+
+
+def test_he_satt_mal_differs_only_in_the_axes():
+    def pvs(cls):
+        att = cls("AT1L2:SOLID", name="at1l2")
+        return {
+            walk.dotted_name: walk.item.pvname
+            for walk in att.walk_signals(include_lazy=True)
+            if hasattr(walk.item, "pvname") and "_axis." not in walk.dotted_name
+        }
+
+    assert pvs(HE_SATTMal) == pvs(HE_SATT)
+    # Holder 1 is on axis 4 and holder 4 on axis 1, in both classes.
+    for num in range(1, 5):
+        axis = f"holder{num}_axis"
+        assert getattr(HE_SATTMal, axis).suffix == getattr(HE_SATT, axis).suffix
+    old = HE_SATT("AT1L2:SOLID", name="old")
+    assert old.holder1_axis.plc.err_code.pvname == "AT1L2:SOLID:MMS:04:PLC:nErrorId_RBV"
+
+
+def test_he_satt_mal_transmission_request(monkeypatch):
+    monkeypatch.setattr("pcdsdevices.attenuator.time.sleep", lambda _: None)
+    att = make_fake_device(HE_SATTMal)("AT1L2:SOLID", name="fake_at1l2")
+    att(0.1)
+    assert att.commands.requested_trans.get() == 0.1
+    for command in ("reset", "request_trans", "permit_move"):
+        assert int(getattr(att.commands, command).get()) == 1

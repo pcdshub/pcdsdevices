@@ -2175,3 +2175,20 @@ class HE_SATT(BaseInterface, Device):
          Current safe power: {curr_safe_power} [W]
          State: {state}
          """
+
+
+class HE_SATTMal(HE_SATT):
+    """
+    High energy solid attenuator on the new motion library.
+
+    Same device as `HE_SATT` for a PLC running
+    ``lcls-twincat-motion-abstraction``, such as xpp AT1L2: the four holder
+    axes are `TwinCATMREAxis`. The filters, the sequence, the commands and
+    the holder velocities keep their PVs. Use `HE_SATT` for a PLC still on
+    the older motion library.
+    """
+
+    holder1_axis = Cpt(TwinCATMREAxis, ":MMS:04", kind="normal")
+    holder2_axis = Cpt(TwinCATMREAxis, ":MMS:02", kind="normal")
+    holder3_axis = Cpt(TwinCATMREAxis, ":MMS:03", kind="normal")
+    holder4_axis = Cpt(TwinCATMREAxis, ":MMS:01", kind="normal")
