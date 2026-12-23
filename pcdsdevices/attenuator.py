@@ -2183,12 +2183,16 @@ class HE_SATTMal(HE_SATT):
 
     Same device as `HE_SATT` for a PLC running
     ``lcls-twincat-motion-abstraction``, such as xpp AT1L2: the four holder
-    axes are `TwinCATMREAxis`. The filters, the sequence, the commands and
-    the holder velocities keep their PVs. Use `HE_SATT` for a PLC still on
-    the older motion library.
+    axes are `TwinCATMREAxis` and the holder velocities are the velocities of
+    those axes. The filters, the sequence and the commands keep their PVs. Use
+    `HE_SATT` for a PLC still on the older motion library.
     """
 
     holder1_axis = Cpt(TwinCATMREAxis, ":MMS:04", kind="normal")
+    holder1_velo = Cpt(PytmcSignal, ":MMS:04:fVelocity", io="io", kind="normal")
     holder2_axis = Cpt(TwinCATMREAxis, ":MMS:02", kind="normal")
+    holder2_velo = Cpt(PytmcSignal, ":MMS:02:fVelocity", io="io", kind="normal")
     holder3_axis = Cpt(TwinCATMREAxis, ":MMS:03", kind="normal")
+    holder3_velo = Cpt(PytmcSignal, ":MMS:03:fVelocity", io="io", kind="normal")
     holder4_axis = Cpt(TwinCATMREAxis, ":MMS:01", kind="normal")
+    holder4_velo = Cpt(PytmcSignal, ":MMS:01:fVelocity", io="io", kind="normal")

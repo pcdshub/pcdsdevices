@@ -23,6 +23,7 @@ from ..attenuator import (
     HE_SATTMal,
     _att_classes,
 )
+from ..ui import path as ui_path
 from .conftest import wait_and_assert
 
 logger = logging.getLogger(__name__)
@@ -295,13 +296,13 @@ def test_at1k4_mal_has_no_flow_meter():
     assert att.blade_01.state.config.state09.state_name.pvname == "AT1K4:L2SI:MMS:01:STATE:Y:009:NAME_RBV"
 
 
-def test_he_satt_mal_differs_only_in_the_axes():
+def test_he_satt_mal_differs_only_in_the_axes_and_velocities():
     def pvs(cls):
         att = cls("AT1L2:SOLID", name="at1l2")
         return {
             walk.dotted_name: walk.item.pvname
             for walk in att.walk_signals(include_lazy=True)
-            if hasattr(walk.item, "pvname") and "_axis." not in walk.dotted_name
+            if hasattr(walk.item, "pvname") and "_axis." not in walk.dotted_name and "_velo" not in walk.dotted_name
         }
 
     assert pvs(HE_SATTMal) == pvs(HE_SATT)
@@ -309,6 +310,9 @@ def test_he_satt_mal_differs_only_in_the_axes():
     for num in range(1, 5):
         axis = f"holder{num}_axis"
         assert getattr(HE_SATTMal, axis).suffix == getattr(HE_SATT, axis).suffix
+        # The stage no longer has a second set of PVs for its velocity.
+        assert getattr(HE_SATTMal, f"holder{num}_velo").suffix == f"{getattr(HE_SATT, axis).suffix}:fVelocity"
+        assert "MMSOOP" in getattr(HE_SATT, f"holder{num}_velo").suffix
     old = HE_SATT("AT1L2:SOLID", name="old")
     assert old.holder1_axis.plc.err_code.pvname == "AT1L2:SOLID:MMS:04:PLC:nErrorId_RBV"
 
@@ -320,3 +324,15 @@ def test_he_satt_mal_transmission_request(monkeypatch):
     assert att.commands.requested_trans.get() == 0.1
     for command in ("reset", "request_trans", "permit_move"):
         assert int(getattr(att.commands, command).get()) == 1
+
+
+def test_he_satt_mal_screens():
+    old = (ui_path / "HE_SATT_overview.ui").read_text()
+    new = (ui_path / "HE_SATTMal_overview.ui").read_text()
+    assert "MMSOOP" not in new
+    assert "BeckhoffAxis" not in new
+    # Apart from these two changes, the page is the one of HE_SATT.
+    old = old.replace(":MMSOOP:", ":MMS:")
+    assert new == old.replace("epics_motor.BeckhoffAxis", "twincat_motor.TwinCATMREAxis")
+    expert = (ui_path / "HE_SATTMal_expert.ui").read_text()
+    assert "HE_SATTMal_overview.ui" in expert
