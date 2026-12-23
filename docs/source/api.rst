@@ -74,6 +74,8 @@ pcdsdevices.atm
     pcdsdevices.atm.MFXATM
     pcdsdevices.atm.TM1K4
     pcdsdevices.atm.TM1K4Target
+    pcdsdevices.atm.TM1L2Mal
+    pcdsdevices.atm.TM1L2TargetMal
     pcdsdevices.atm.TM2K2
     pcdsdevices.atm.TM2K2Target
     pcdsdevices.atm.TM2K4
