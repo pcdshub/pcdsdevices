@@ -879,6 +879,7 @@ pcdsdevices.pim
 .. autosummary::
     :toctree: generated
 
+    pcdsdevices.pim.IM1L2Mal
     pcdsdevices.pim.IM2K0
     pcdsdevices.pim.IM2K0Mal
     pcdsdevices.pim.IM3L0

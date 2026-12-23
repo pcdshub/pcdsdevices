@@ -709,6 +709,17 @@ class PPMMal(PPM):
     y_motor = Cpt(TwinCATMREAxis, ":MMS", kind="normal", doc="Direct control of the diagnostic stack motor.")
 
 
+class IM1L2Mal(PPMMal):
+    """
+    IM1L2, the imager in XPP without a power meter, on the new motion library.
+
+    A `PPMMal` whose second state is an exit window (EXITWINDOW) where the
+    other PPMs have the power meter. The PLC publishes no ``:SPM`` PVs.
+    """
+
+    power_meter = None
+
+
 class PPMCalibMal(PPMMal):
     """
     PPM on the new motion library with the calibrated power meter.
