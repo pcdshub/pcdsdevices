@@ -74,6 +74,8 @@ pcdsdevices.atm
     pcdsdevices.atm.MFXATM
     pcdsdevices.atm.TM1K4
     pcdsdevices.atm.TM1K4Target
+    pcdsdevices.atm.TM1L2Mal
+    pcdsdevices.atm.TM1L2TargetMal
     pcdsdevices.atm.TM2K2
     pcdsdevices.atm.TM2K2Target
     pcdsdevices.atm.TM2K4
@@ -112,6 +114,7 @@ pcdsdevices.attenuator
     pcdsdevices.attenuator.GasAttenuator
     pcdsdevices.attenuator.GattApertureX
     pcdsdevices.attenuator.GattApertureY
+    pcdsdevices.attenuator.HE_SATTMal
     pcdsdevices.attenuator.SXRGasAtt
     pcdsdevices.attenuator.SXRLadderAttenuatorBlade
     pcdsdevices.attenuator.SXRLadderAttenuatorBladeMal
@@ -877,6 +880,7 @@ pcdsdevices.pim
 .. autosummary::
     :toctree: generated
 
+    pcdsdevices.pim.IM1L2Mal
     pcdsdevices.pim.IM2K0
     pcdsdevices.pim.IM2K0Mal
     pcdsdevices.pim.IM3L0

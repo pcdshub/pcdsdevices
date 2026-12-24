@@ -9,6 +9,7 @@ from ..pim import (
     PIM,
     PPM,
     XPIM,
+    IM1L2Mal,
     IM2K0Mal,
     PIMWithBoth,
     PIMWithFocus,
@@ -157,3 +158,19 @@ def test_ppm_calib_mal_power_meter():
     fake = make_fake_device(PPMCalibMal)("IM1K3:PPM", name="fake_im1k3")
     fake.power_meter.calibrated_mj.sim_put(2.5)
     assert fake.power_meter.calibrated_uj.get() == pytest.approx(2500.0)
+
+
+def test_im1l2_mal_has_no_power_meter():
+    im1l2 = IM1L2Mal("IM1L2:PPM", name="im1l2")
+    assert im1l2.power_meter is None
+    assert not [walk for walk in im1l2.walk_signals(include_lazy=True) if ":SPM" in getattr(walk.item, "pvname", "")]
+    assert "power_meter" in PPMMal.component_names
+
+
+def test_im1l2_mal_exit_window_state():
+    names = ["Unknown", "OUT", "EXITWINDOW", "YAG1", "YAG2"]
+    target = make_fake_device(IM1L2Mal)("IM1L2:PPM", name="fake_im1l2").target
+    target.state.sim_set_enum_strs(names)
+    target._late_state_init(enum_strs=names)
+    target.state.sim_put(2)
+    assert target.position == "EXITWINDOW"
