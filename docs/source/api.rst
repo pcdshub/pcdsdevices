@@ -72,10 +72,14 @@ pcdsdevices.atm
     pcdsdevices.atm.ATMTarget
     pcdsdevices.atm.ArrivalTimeMonitor
     pcdsdevices.atm.MFXATM
+    pcdsdevices.atm.TM1K2Mal
+    pcdsdevices.atm.TM1K2TargetMal
     pcdsdevices.atm.TM1K4
     pcdsdevices.atm.TM1K4Target
     pcdsdevices.atm.TM2K2
+    pcdsdevices.atm.TM2K2Mal
     pcdsdevices.atm.TM2K2Target
+    pcdsdevices.atm.TM2K2TargetMal
     pcdsdevices.atm.TM2K4
     pcdsdevices.atm.TM2K4Target
 
@@ -86,11 +90,13 @@ pcdsdevices.attenuator
     :toctree: generated
 
     pcdsdevices.attenuator.AT1K2
+    pcdsdevices.attenuator.AT1K2Mal
     pcdsdevices.attenuator.AT1K4
     pcdsdevices.attenuator.AT1K4Mal
     pcdsdevices.attenuator.AT2K2
     pcdsdevices.attenuator.AT2L0
     pcdsdevices.attenuator.AT3K2
+    pcdsdevices.attenuator.AT3K2Mal
     pcdsdevices.attenuator.AttBase
     pcdsdevices.attenuator.AttBaseWith3rdHarmonic
     pcdsdevices.attenuator.AttBaseWith3rdHarmonicLP
@@ -112,6 +118,8 @@ pcdsdevices.attenuator
     pcdsdevices.attenuator.GasAttenuator
     pcdsdevices.attenuator.GattApertureX
     pcdsdevices.attenuator.GattApertureY
+    pcdsdevices.attenuator.LBDMirrorBladeMal
+    pcdsdevices.attenuator.LBDMirrorStatesMal
     pcdsdevices.attenuator.SXRGasAtt
     pcdsdevices.attenuator.SXRLadderAttenuatorBlade
     pcdsdevices.attenuator.SXRLadderAttenuatorBladeMal
@@ -660,7 +668,9 @@ pcdsdevices.lic
     :toctree: generated
 
     pcdsdevices.lic.LICMirror
+    pcdsdevices.lic.LICMirrorMal
     pcdsdevices.lic.LaserInCoupling
+    pcdsdevices.lic.LaserInCouplingMal
 
 pcdsdevices.lic_2d_tmo
 ----------------------
@@ -890,6 +900,7 @@ pcdsdevices.pim
     pcdsdevices.pim.PIMY
     pcdsdevices.pim.PPM
     pcdsdevices.pim.PPMCOOL
+    pcdsdevices.pim.PPMCOOLMal
     pcdsdevices.pim.PPMCalibMal
     pcdsdevices.pim.PPMCoolSwitch
     pcdsdevices.pim.PPMCoolSwitchCalibMal
@@ -1364,4 +1375,5 @@ pcdsdevices.wfs
     pcdsdevices.wfs.WaveFrontSensorTargetCool
     pcdsdevices.wfs.WaveFrontSensorTargetCoolMal
     pcdsdevices.wfs.WaveFrontSensorTargetFDQ
+    pcdsdevices.wfs.WaveFrontSensorTargetFDQMal
     pcdsdevices.wfs.WaveFrontSensorTargetMal

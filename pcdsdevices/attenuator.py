@@ -1469,6 +1469,46 @@ class AT1K4Mal(AttenuatorSXR_LadderMal):
     flow_meter = None
 
 
+class LBDMirrorStatesMal(TwinCATMalStatePositioner, TwinCATInOutPositioner):
+    """
+    In/out states of the LBD inspection mirror on the new motion library.
+
+    2 states (OUT and IN), no motion parameters per state, and the PLC state
+    table names its one motor ``Y`` with a 3-digit state index
+    (``:STATE:Y:001``).
+    """
+
+    config = UpCpt(state_count=2, motor_tokens=("Y",), index_digits=3)
+
+
+class LBDMirrorBladeMal(FEESolidAttenuatorBlade):
+    """
+    The LBD inspection mirror of a ladder attenuator on the new motion library.
+
+    An in/out state and a raw motor. It holds no filter, so it has none of the
+    filter PVs.
+    """
+
+    state = Cpt(LBDMirrorStatesMal, ":STATE")
+    motor = Cpt(TwinCATMREAxis, "")
+
+
+class AT1K2Mal(AT1K2):
+    """
+    AT1K2 solid attenuator on the new motion library.
+
+    Same device as `AT1K2` (2 blades of up to 8 filters, the calculator, the
+    flow meter and the LBD mirror stage) for a PLC running the
+    ``lcls-twincat-motion-abstraction`` SATT stage. Use `AT1K2` for PLCs still
+    on the older motion library.
+    """
+
+    blade_01 = Cpt(SXRLadderAttenuatorBladeMal, ":MMS:01")
+    blade_02 = Cpt(SXRLadderAttenuatorBladeMal, ":MMS:02")
+    # LBD Stage
+    blade_03 = Cpt(LBDMirrorBladeMal, ":MMS:03")
+
+
 class AT3K2(AttenuatorSXR_LadderTwoBladeLBD):
     """
     AT1K2 solid attenuator variant from the LCLS-II L2SI project.
@@ -1492,6 +1532,20 @@ class AT3K2(AttenuatorSXR_LadderTwoBladeLBD):
     lightpath_cpts = [f"blade_{idx:02}.state.state" for idx in range(1, 3)]
     flow_meter = None
     blade_03 = None
+
+
+class AT3K2Mal(AT3K2):
+    """
+    AT3K2 solid attenuator on the new motion library.
+
+    Same device as `AT3K2` (2 blades of up to 8 filters and the calculator, no
+    flow meter and no LBD stage) for a PLC running the
+    ``lcls-twincat-motion-abstraction`` SATT stage. Use `AT3K2` for PLCs still
+    on the older motion library.
+    """
+
+    blade_01 = Cpt(SXRLadderAttenuatorBladeMal, ":MMS:01")
+    blade_02 = Cpt(SXRLadderAttenuatorBladeMal, ":MMS:02")
 
 
 class AT4K2(AttenuatorSXR_LadderTwoBladeLBD):

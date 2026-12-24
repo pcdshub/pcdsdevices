@@ -721,6 +721,17 @@ class PPMCalibMal(PPMMal):
     power_meter = Cpt(PPMPowerMeterCalib, ":SPM", kind="normal", doc="Device that measures power of incident beam.")
 
 
+class PPMCOOLMal(PPMMal):
+    """
+    `PPMMal` with a cooling flow meter.
+
+    The new motion library counterpart of `PPMCOOL`, such as rix IM1K2 to
+    IM5K2.
+    """
+
+    flow_meter = Cpt(FDQ, "", kind="normal", doc="Device that measures PCW Flow Rate.")
+
+
 class PPMCoolSwitchCalibMal(PPMCalibMal):
     """
     `PPMCalibMal` with a cooling flow switch.

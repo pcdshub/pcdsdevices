@@ -11,10 +11,12 @@ from ophyd.status import wait as status_wait
 from ..attenuator import (
     AT1K2,
     AT1K4,
-    AT1K4Mal,
     AT2K2,
     AT2L0,
     MAX_FILTERS,
+    AT1K2Mal,
+    AT1K4Mal,
+    AT3K2Mal,
     AttBase,
     Attenuator,
     AttenuatorSXR_Ladder,
@@ -192,7 +194,7 @@ def test_attenuator_disconnected():
     AttBase("TST:ATT", name="test_att")
 
 
-@pytest.fixture(params=["at2l0", "at1k4", "at1k2", "at2k2", "at1k3_mal"])
+@pytest.fixture(params=["at2l0", "at1k4", "at1k2", "at2k2", "at1k3_mal", "at1k2_mal", "at3k2_mal"])
 def fake_new_attenuator(request):
     """Attenuators new to LCLS-II."""
     attname = request.param
@@ -211,6 +213,12 @@ def fake_new_attenuator(request):
     if attname == "at1k3_mal":
         FakeAT1K3 = make_fake_device(AttenuatorSXR_LadderMal)
         return FakeAT1K3("AT1K3:L2SI", calculator_prefix="AT1K3:CALC", name="fake_at1k3")
+    if attname == "at1k2_mal":
+        FakeAT1K2Mal = make_fake_device(AT1K2Mal)
+        return FakeAT1K2Mal("AT1K2:L2SI", calculator_prefix="AT1K2:CALC", name="fake_at1k2_mal")
+    if attname == "at3k2_mal":
+        FakeAT3K2Mal = make_fake_device(AT3K2Mal)
+        return FakeAT3K2Mal("AT3K2:L2SI", calculator_prefix="AT3K2:CALC", name="fake_at3k2_mal")
     raise RuntimeError(f"Unknown attenuator {attname}")
 
 
@@ -291,3 +299,21 @@ def test_at1k4_mal_has_no_flow_meter():
     att = AT1K4Mal("AT1K4:L2SI", calculator_prefix="AT1K4:CALC", name="at1k4")
     assert "flow_meter" not in att.component_names
     assert att.blade_01.state.config.state09.state_name.pvname == "AT1K4:L2SI:MMS:01:STATE:Y:009:NAME_RBV"
+
+
+def test_at1k2_mal_mirror_blocks_beam():
+    att = make_fake_device(AT1K2Mal)(
+        "TST:ATT", calculator_prefix="TST:CALC", name="att", input_branches=["X0"], output_branches=["X0"]
+    )
+    filters = ["Unknown", "OUT"] + [f"TARGET{num}" for num in range(1, 9)]
+    for blade, names in ((att.blade_01, filters), (att.blade_02, filters), (att.blade_03, ["Unknown", "OUT", "IN"])):
+        blade.state.state.sim_set_enum_strs(names)
+        blade.state._late_state_init(enum_strs=names)
+
+    status = att.calc_lightpath_state(blade_01=1, blade_02=1, blade_03=1)
+    assert status.removed
+    assert status.output["X0"] == 1
+
+    status = att.calc_lightpath_state(blade_01=1, blade_02=1, blade_03=2)
+    assert status.inserted
+    assert status.output["X0"] == 0
