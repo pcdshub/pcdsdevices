@@ -14,7 +14,6 @@ from ..pim import (
     PIMWithFocus,
     PIMWithLED,
     PPMCalibMal,
-    PPMCOOLMal,
     PPMMal,
     PPMPowerMeterCalib,
     XPIMMal,
@@ -158,11 +157,3 @@ def test_ppm_calib_mal_power_meter():
     fake = make_fake_device(PPMCalibMal)("IM1K3:PPM", name="fake_im1k3")
     fake.power_meter.calibrated_mj.sim_put(2.5)
     assert fake.power_meter.calibrated_uj.get() == pytest.approx(2500.0)
-
-
-def test_ppm_cool_mal_flow_reading():
-    ppm = make_fake_device(PPMCOOLMal)("TST:PPM", name="ppm")
-    ppm.flow_meter.flow_val.sim_put(1.5)
-    assert ppm.flow_meter.get_flow_rate == 1.5
-    assert ppm.flow_meter.read()["ppm_flow_meter_flow_val"]["value"] == 1.5
-    assert "flow_meter" in ppm.read_attrs

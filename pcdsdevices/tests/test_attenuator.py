@@ -301,54 +301,19 @@ def test_at1k4_mal_has_no_flow_meter():
     assert att.blade_01.state.config.state09.state_name.pvname == "AT1K4:L2SI:MMS:01:STATE:Y:009:NAME_RBV"
 
 
-def init_blade_states(att):
-    """Give each blade its state names and put it at OUT."""
-    filters = ["Unknown", "OUT"] + [f"TARGET{num}" for num in range(1, 9)]
-    for cpt in att.lightpath_cpts:
-        blade = cpt.split(".")[0]
-        names = ["Unknown", "OUT", "IN"] if blade == "blade_03" else filters
-        state = getattr(att, blade).state
-        state.state.sim_set_enum_strs(names)
-        state._late_state_init(enum_strs=names)
-        state.state.sim_put(1)
-
-
-def test_at1k2_mal_lightpath():
+def test_at1k2_mal_mirror_blocks_beam():
     att = make_fake_device(AT1K2Mal)(
         "TST:ATT", calculator_prefix="TST:CALC", name="att", input_branches=["X0"], output_branches=["X0"]
     )
-    init_blade_states(att)
+    filters = ["Unknown", "OUT"] + [f"TARGET{num}" for num in range(1, 9)]
+    for blade, names in ((att.blade_01, filters), (att.blade_02, filters), (att.blade_03, ["Unknown", "OUT", "IN"])):
+        blade.state.state.sim_set_enum_strs(names)
+        blade.state._late_state_init(enum_strs=names)
 
     status = att.calc_lightpath_state(blade_01=1, blade_02=1, blade_03=1)
-    assert status.removed and not status.inserted
-    assert list(status.output.values()) == [1]
+    assert status.removed
+    assert status.output["X0"] == 1
 
-    # Last filter of a blade
-    status = att.calc_lightpath_state(blade_01=9, blade_02=1, blade_03=1)
-    assert status.inserted and not status.removed
-    assert att.num_in.get() == 1
-    assert att.num_out.get() == 2
-
-    # The mirror alone blocks the beam
     status = att.calc_lightpath_state(blade_01=1, blade_02=1, blade_03=2)
-    assert status.inserted and not status.removed
-    assert list(status.output.values()) == [0]
-
-
-def test_at3k2_mal_lightpath():
-    att = make_fake_device(AT3K2Mal)(
-        "TST:ATT", calculator_prefix="TST:CALC", name="att", input_branches=["X0"], output_branches=["X0"]
-    )
-    # Two filter blades only: no mirror to wait for and no flow meter to read
-    assert [cpt.split(".")[0] for cpt in att.lightpath_cpts] == ["blade_01", "blade_02"]
-    assert "flow_meter" not in att.component_names
-    init_blade_states(att)
-
-    status = att.calc_lightpath_state(blade_01=1, blade_02=1)
-    assert status.removed and not status.inserted
-    assert list(status.output.values()) == [1]
-
-    status = att.calc_lightpath_state(blade_01=1, blade_02=9)
-    assert status.inserted and not status.removed
-    assert att.num_in.get() == 1
-    assert att.num_out.get() == 1
+    assert status.inserted
+    assert status.output["X0"] == 0

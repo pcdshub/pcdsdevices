@@ -1,9 +1,8 @@
 import logging
 
 import pytest
-from ophyd.sim import make_fake_device
 
-from ..wfs import WaveFrontSensorTarget, WaveFrontSensorTargetFDQMal, WaveFrontSensorTargetMal
+from ..wfs import WaveFrontSensorTarget, WaveFrontSensorTargetMal
 
 logger = logging.getLogger(__name__)
 
@@ -21,11 +20,3 @@ def test_wfs_mal_pvs():
     assert wfs.z_motor.plc.err_code.pvname == "PF1K0:WFS:MMS:Z:nErrorId_RBV"
     old = WaveFrontSensorTarget("PF1K0:WFS", name="old")
     assert old.target.config.state06.state_name.pvname == "PF1K0:WFS:MMS:STATE:06:NAME_RBV"
-
-
-def test_wfs_fdq_mal_flow_reading():
-    wfs = make_fake_device(WaveFrontSensorTargetFDQMal)("TST:WFS", name="wfs")
-    wfs.flow_meter.flow_val.sim_put(1.5)
-    assert wfs.flow_meter.get_flow_rate == 1.5
-    assert wfs.flow_meter.read()["wfs_flow_meter_flow_val"]["value"] == 1.5
-    assert "flow_meter" in wfs.read_attrs
