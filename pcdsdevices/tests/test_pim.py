@@ -14,6 +14,7 @@ from ..pim import (
     PIMWithFocus,
     PIMWithLED,
     PPMCalibMal,
+    PPMCOOLMal,
     PPMMal,
     PPMPowerMeterCalib,
     XPIMMal,
@@ -157,3 +158,10 @@ def test_ppm_calib_mal_power_meter():
     fake = make_fake_device(PPMCalibMal)("IM1K3:PPM", name="fake_im1k3")
     fake.power_meter.calibrated_mj.sim_put(2.5)
     assert fake.power_meter.calibrated_uj.get() == pytest.approx(2500.0)
+
+
+def test_ppm_cool_mal_pvs():
+    ppm = PPMCOOLMal("IM1K2:PPM", name="im1k2")
+    assert ppm.flow_meter.flow_val.pvname == "IM1K2:PPM:FWM:VAL_RBV"
+    assert ppm.power_meter.responsivity.pvname == "IM1K2:PPM:SPM:RESP_RBV"
+    assert ppm.target.config.state04.state_name.pvname == "IM1K2:PPM:MMS:STATE:Y:004:NAME_RBV"

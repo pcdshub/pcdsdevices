@@ -109,3 +109,14 @@ class WaveFrontSensorTargetCoolMal(WaveFrontSensorTargetMal):
     """
 
     flow_switch = Cpt(J120K, "", kind="normal", doc="Device that indicates nominal PCW Flow Rate.")
+
+
+class WaveFrontSensorTargetFDQMal(WaveFrontSensorTargetMal):
+    """
+    `WaveFrontSensorTargetMal` with a Keyence FDQ flow meter.
+
+    The new motion library counterpart of `WaveFrontSensorTargetFDQ`, such as
+    rix PF1K2.
+    """
+
+    flow_meter = Cpt(FDQ, "", kind="normal", doc="Device that measures PCW Flow Rate.")

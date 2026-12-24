@@ -5,8 +5,9 @@ from .device import GroupDevice
 from .device import UpdateComponent as UpCpt
 from .epics_motor import BeckhoffAxis, BeckhoffAxisNoOffset
 from .interface import BaseInterface, LightpathInOutCptMixin
-from .pmps import TwinCATStatePMPS
+from .pmps import TwinCATMalStatePMPS, TwinCATStatePMPS
 from .sensors import TwinCATTempSensor
+from .twincat_motor import TwinCATMREAxis
 
 
 class ATMTarget(TwinCATStatePMPS):
@@ -128,3 +129,61 @@ class TM1L2(ArrivalTimeMonitor):
     target = Cpt(TM1L2Target, ":MMS:STATE", kind="hinted", doc="Control of the diagnostic stack via saved positions.")
     thermocouple2 = Cpt(TwinCATTempSensor, ":STC:02", kind="normal", doc="Second thermocouple.")
     flow_meter = None
+
+
+class TM1K2TargetMal(TwinCATMalStatePMPS):
+    """
+    Controls TM1K2's states, an ATM in RIX, on the new motion library.
+
+    9 states (OUT and 8 targets), no motion parameters per state, and the PLC
+    state table names its one motor ``Y`` with a 3-digit state index
+    (``:MMS:STATE:Y:001``).
+    """
+
+    config = UpCpt(state_count=9, motor_tokens=("Y",), index_digits=3)
+
+
+class TM1K2Mal(ArrivalTimeMonitor):
+    """
+    TM1K2, an ATM in RIX with 8 targets, on the new motion library.
+
+    Same parts as `ArrivalTimeMonitor` for a PLC running
+    ``lcls-twincat-motion-abstraction``: the target states use the new format
+    and the Y and X motors are `TwinCATMREAxis`.
+    """
+
+    target = Cpt(
+        TM1K2TargetMal, ":MMS:STATE", kind="hinted", doc="Control of the diagnostic stack via saved positions."
+    )
+    y_motor = Cpt(TwinCATMREAxis, ":MMS:Y", kind="normal", doc="Direct control of the diagnostic stack motor.")
+    x_motor = Cpt(TwinCATMREAxis, ":MMS:X", kind="normal", doc="X position of target stack for alignment")
+
+
+class TM2K2TargetMal(TwinCATMalStatePMPS):
+    """
+    Controls TM2K2's states on the new motion library.
+
+    The ``lcls-twincat-motion-abstraction`` counterpart of `TM2K2Target`: 7
+    states (OUT and 6 targets), no motion parameters per state, and the PLC
+    state table names its one motor ``Y`` with a 3-digit state index
+    (``:MMS:STATE:Y:001``).
+    """
+
+    config = UpCpt(state_count=7, motor_tokens=("Y",), index_digits=3)
+
+
+class TM2K2Mal(TM2K2):
+    """
+    TM2K2, an ATM in RIX, on the new motion library.
+
+    Same device as `TM2K2` for a PLC running
+    ``lcls-twincat-motion-abstraction``: the target states use the new format
+    and the Y and X motors are `TwinCATMREAxis`. Use `TM2K2` for a PLC still
+    on the older motion library.
+    """
+
+    target = Cpt(
+        TM2K2TargetMal, ":MMS:STATE", kind="hinted", doc="Control of the diagnostic stack via saved positions."
+    )
+    y_motor = Cpt(TwinCATMREAxis, ":MMS:Y", kind="normal", doc="Direct control of the diagnostic stack motor.")
+    x_motor = Cpt(TwinCATMREAxis, ":MMS:X", kind="normal", doc="X position of target stack for alignment")
