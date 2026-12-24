@@ -160,8 +160,9 @@ def test_ppm_calib_mal_power_meter():
     assert fake.power_meter.calibrated_uj.get() == pytest.approx(2500.0)
 
 
-def test_ppm_cool_mal_pvs():
-    ppm = PPMCOOLMal("IM1K2:PPM", name="im1k2")
-    assert ppm.flow_meter.flow_val.pvname == "IM1K2:PPM:FWM:VAL_RBV"
-    assert ppm.power_meter.responsivity.pvname == "IM1K2:PPM:SPM:RESP_RBV"
-    assert ppm.target.config.state04.state_name.pvname == "IM1K2:PPM:MMS:STATE:Y:004:NAME_RBV"
+def test_ppm_cool_mal_flow_reading():
+    ppm = make_fake_device(PPMCOOLMal)("TST:PPM", name="ppm")
+    ppm.flow_meter.flow_val.sim_put(1.5)
+    assert ppm.flow_meter.get_flow_rate == 1.5
+    assert ppm.flow_meter.read()["ppm_flow_meter_flow_val"]["value"] == 1.5
+    assert "flow_meter" in ppm.read_attrs

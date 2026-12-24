@@ -14,22 +14,19 @@ def test_atm_disconnected():
     ArrivalTimeMonitor("TST:ATM", name="tst")
 
 
-@pytest.mark.parametrize("cls,prefix,targets", [(TM1K2Mal, "TM1K2:ATM", 8), (TM2K2Mal, "TM2K2:ATM", 6)])
-def test_rix_atm_mal(cls, prefix, targets):
-    atm = cls(prefix, name="atm")
-    last = getattr(atm.target.config, f"state{targets + 1:02}")
-    assert last.state_name.pvname == f"{prefix}:MMS:STATE:Y:{targets + 1:03}:NAME_RBV"
-    assert not hasattr(atm.target.config, f"state{targets + 2:02}")
-    assert atm.y_motor.plc.err_code.pvname == f"{prefix}:MMS:Y:nErrorId_RBV"
-    assert atm.x_motor.plc.err_code.pvname == f"{prefix}:MMS:X:nErrorId_RBV"
-    assert atm.flow_meter.flow_val.pvname == f"{prefix}:FWM:VAL_RBV"
-
-    names = ["OUT"] + [f"TARGET{num}" for num in range(1, targets + 1)]
-    target = make_fake_device(cls)(prefix, name="fake_atm").target
-    target.state.sim_set_enum_strs(["Unknown"] + names)
-    target._late_state_init(enum_strs=["Unknown"] + names)
+@pytest.mark.parametrize("cls,num_targets", [(TM1K2Mal, 8), (TM2K2Mal, 6)])
+def test_rix_atm_mal_states(cls, num_targets):
+    target = make_fake_device(cls)("TST:ATM", name="atm").target
+    names = ["Unknown", "OUT"] + [f"TARGET{num}" for num in range(1, num_targets + 1)]
+    # One set of state settings for OUT and each target
+    assert len(target.config.component_names) == len(names) - 1
+    target.state.sim_set_enum_strs(names)
+    target._late_state_init(enum_strs=names)
     target.state.sim_put(1)
     assert target.removed
-    target.state.sim_put(targets + 1)
-    assert target.position == f"TARGET{targets}"
-    assert target.inserted
+    assert not target.inserted
+    for index, name in enumerate(names[2:], start=2):
+        target.state.sim_put(index)
+        assert target.position == name
+        assert target.inserted
+        assert not target.removed

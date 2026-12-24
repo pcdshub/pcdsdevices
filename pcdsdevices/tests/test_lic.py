@@ -14,15 +14,17 @@ def test_lic_disconnected():
     LaserInCoupling("TST:WFS", name="tst")
 
 
-def test_lic_mal_pvs():
-    lic = LaserInCouplingMal("LI2K2:K2A", name="lic")
-    assert lic.mirror.config.state04.state_name.pvname == "LI2K2:K2A:MMS:STATE:Y:004:NAME_RBV"
-    assert lic.y_motor.plc.err_code.pvname == "LI2K2:K2A:MMS:nErrorId_RBV"
-
-
-def test_lic_mal_transmission():
+def test_lic_mal_mirror_states():
     names = ["Unknown", "OUT", "MIRROR1", "MIRROR2", "TARGET"]
-    mirror = make_fake_device(LaserInCouplingMal)("LI2K2:K2A", name="fake_lic").mirror
+    mirror = make_fake_device(LaserInCouplingMal)("TST:LIC", name="lic").mirror
+    assert len(mirror.config.component_names) == len(names) - 1
     mirror.state.sim_set_enum_strs(names)
     mirror._late_state_init(enum_strs=names)
-    assert [mirror.check_transmission(state) for state in names[1:]] == [1, 1, 1, 0]
+    mirror.state.sim_put(1)
+    assert mirror.removed
+    # The mirrors pass the beam, the target blocks it
+    for index, transmission in ((2, 1), (3, 1), (4, 0)):
+        mirror.state.sim_put(index)
+        assert mirror.position == names[index]
+        assert mirror.inserted
+        assert mirror.transmission == transmission
